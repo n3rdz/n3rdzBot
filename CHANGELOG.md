@@ -3,6 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.24.0] – 2026-12-07
+### Neu
+- **Interaktive Getränkekarte:** Tippen auf einen Drink öffnet ein Popup mit
+  Bild, Beschreibung, %-Vol/Preis und einer **Zutaten-Übersicht mit Anteilen**
+  (Balken + Prozent; Deko-Zutaten als „Deko" markiert). Etwaige Hinweise aus dem
+  Rezept werden mit angezeigt. Schließen per Button, Hintergrund-Tipp oder ESC.
+
 ## [1.23.0] – 2026-12-07
 ### Neu
 - **WLED-API-Hilfe auf der LED-Seite:** Aufklappbarer Bereich mit der

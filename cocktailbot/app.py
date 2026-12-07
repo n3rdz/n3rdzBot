@@ -226,6 +226,10 @@ def menu():
     cats = [("cocktails", "Cocktails"), ("alkoholfrei", "Alkoholfreie Cocktails"),
             ("shots", "Shots")]
     import html as _html
+    import json as _json
+    ing_name = {int(i["id"]): i.get("name", "?")
+                for i in storage.load("ingredients", [])}
+    details = {}                                   # Rezept-Details fuer das Popup
     tabs = ""
     sections = ""
     first = True
@@ -252,10 +256,27 @@ def menu():
             # Suchtext (Name + Beschreibung) klein geschrieben als data-Attribut.
             s = _html.escape((r.get("name", "") + " " + r.get("description", "")).lower(),
                              quote=True)
-            rows += (f"<div class='item' data-s=\"{s}\">{img}<div class='it-main'>"
+            # Zutaten-Uebersicht fuer das Popup (Name + Anteil in %).
+            ri = r.get("ingredients", [])
+            tot = sum(float(x.get("amount_ml", 0) or 0) for x in ri) or 1.0
+            parts = [{
+                "name": ing_name.get(int(x["ingredient_id"]), "?"),
+                "pct": round(float(x.get("amount_ml", 0) or 0) / tot * 100),
+                "manual": bool(x.get("manual")),
+            } for x in ri]
+            details[r["id"]] = {
+                "name": r.get("name", ""), "desc": r.get("description", ""),
+                "abv": r.get("abv"), "image": r.get("image", ""),
+                "price": price, "available": bool(r.get("available")),
+                "parts": parts,
+                "instr": [i for i in (r.get("instructions") or []) if str(i).strip()],
+            }
+            rows += (f"<div class='item' data-s=\"{s}\" data-id='{r['id']}'>{img}"
+                     f"<div class='it-main'>"
                      f"<div class='it-name'>{r['name']}{avail}</div>"
                      f"<div class='it-desc'>{r.get('description','')}{abv}</div></div>"
-                     f"<div class='it-price'>{price}</div></div>")
+                     f"<div class='it-price'>{price}</div>"
+                     f"<div class='chev'>›</div></div>")
         style = "" if first else " style='display:none'"
         sections += f"<section class='sec' data-cat='{ckey}'{style}><h2>{clabel}</h2>{rows}</section>"
         first = False
@@ -268,9 +289,11 @@ def menu():
   .brand span{{color:#c6ff00}}
   .sub{{text-align:center;color:#9aa285;margin-bottom:22px}}
   h2{{color:#c6ff00;border-bottom:1px solid #2a3018;padding-bottom:6px;margin:26px 0 10px;font-size:20px}}
-  .item{{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #1a1e12}}
+  .item{{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 2px;border-bottom:1px solid #1a1e12;cursor:pointer}}
+  .item:active{{background:#15180f}}
   .thumb{{width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none;background:#1a1e12}}
   .it-main{{flex:1;min-width:0}}
+  .chev{{color:#6f7a58;font-size:22px;font-weight:700;flex:none;line-height:1}}
   .it-name{{font-weight:700;font-size:17px}} .it-desc{{color:#9aa285;font-size:14px;margin-top:2px}}
   .it-price{{font-weight:800;color:#c6ff00;white-space:nowrap}}
   .out{{color:#ff5a4d;font-size:13px;font-weight:600}}
@@ -282,11 +305,33 @@ def menu():
            border-radius:12px;border:1px solid #2a3018;background:#15180f;color:#f2f5e9;font-size:16px}}
   .search::placeholder{{color:#6f7a58}}
   #empty{{display:none;text-align:center;color:#9aa285;padding:34px 0}}
+  .modal{{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;
+          justify-content:center;z-index:50}}
+  .modal.show{{display:flex}}
+  .sheet{{background:#15180f;border:1px solid #2a3018;border-radius:22px 22px 0 0;
+          width:min(620px,100%);max-height:88vh;overflow:auto;padding:0 20px 24px}}
+  @media(min-width:640px){{.modal{{align-items:center}} .sheet{{border-radius:22px}}}}
+  .sheet .grab{{width:46px;height:5px;background:#333c22;border-radius:3px;margin:10px auto 6px}}
+  .d-hero{{width:100%;height:190px;object-fit:cover;border-radius:16px;background:#1a1e12;margin:6px 0 12px}}
+  .d-name{{font-size:24px;font-weight:800;margin:4px 0}}
+  .d-desc{{color:#9aa285;margin:0 0 12px}}
+  .d-meta{{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}}
+  .chip{{background:#1b1f14;border:1px solid #2a3018;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;color:#cfd8bd}}
+  .chip.price{{color:#c6ff00}} .chip.out{{color:#ff5a4d;border-color:#512}}
+  .ing{{margin:10px 0}}
+  .ing .row{{display:flex;align-items:center;gap:10px;margin:7px 0}}
+  .ing .nm{{flex:none;width:44%;font-weight:600;font-size:15px}}
+  .ing .bar{{flex:1;height:9px;background:#1b1f14;border-radius:6px;overflow:hidden}}
+  .ing .bar > i{{display:block;height:100%;background:#c6ff00}}
+  .ing .pc{{flex:none;width:44px;text-align:right;color:#9aa285;font-size:13px}}
+  .ing .deko{{color:#9aa285;font-size:13px;font-weight:600}}
+  .d-close{{display:block;width:100%;margin-top:16px;background:#1b1f14;color:#f2f5e9;border:1px solid #2a3018;
+            border-radius:12px;padding:13px;font-size:16px;font-weight:700;cursor:pointer}}
   @media print{{body{{background:#fff;color:#000}} .it-desc,.sub{{color:#555}}
-    h2,.it-price,.brand span{{color:#000}} .item{{border-color:#ddd}}
+    h2,.it-price,.brand span{{color:#000}} .item{{border-color:#ddd}} .chev{{display:none}}
     .thumb{{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-    .tabs,.search{{display:none!important}} .sec{{display:block!important}}
-    .item{{display:flex!important}}}}
+    .tabs,.search,.modal{{display:none!important}} .sec{{display:block!important}}
+    .item{{display:flex!important;cursor:default}}}}
 </style></head><body><div class="wrap">
   <div class="brand">Cocktail<span>Bot</span></div>
   <div class="sub">Getränkekarte</div>
@@ -295,13 +340,53 @@ def menu():
   {sections}
   <div id="empty">Keine Treffer.</div>
 </div>
+<div class="modal" id="dlg"><div class="sheet" id="dsheet"></div></div>
 <script>
+var DETAILS = {_json.dumps(details, ensure_ascii=False)};
 (function(){{
   var tabs=[].slice.call(document.querySelectorAll('.tab'));
   var secs=[].slice.call(document.querySelectorAll('.sec'));
   var q=document.getElementById('q');
   var empty=document.getElementById('empty');
+  var dlg=document.getElementById('dlg');
+  var dsheet=document.getElementById('dsheet');
   var cat=tabs.length?tabs[0].dataset.cat:'';
+  function esc(s){{return (s==null?'':String(s)).replace(/[&<>"]/g,function(c){{
+    return {{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c];}});}}
+  function openDrink(id){{
+    var d=DETAILS[id]; if(!d) return;
+    var hero = d.image ? "<img class='d-hero' src='/img/cocktail/"+esc(d.image)+"' alt='' onerror=\\"this.style.display='none'\\">" : "";
+    var meta = "";
+    if(d.abv) meta += "<span class='chip'>"+esc(d.abv)+"% vol</span>";
+    if(d.price) meta += "<span class='chip price'>"+esc(d.price)+"</span>";
+    if(!d.available) meta += "<span class='chip out'>zzt. nicht verfügbar</span>";
+    var rows = (d.parts||[]).map(function(p){{
+      if(p.manual || !p.pct)
+        return "<div class='row'><div class='nm'>"+esc(p.name)+"</div><div class='bar'></div><div class='pc deko'>Deko</div></div>";
+      return "<div class='row'><div class='nm'>"+esc(p.name)+"</div>"+
+             "<div class='bar'><i style='width:"+p.pct+"%'></i></div>"+
+             "<div class='pc'>"+p.pct+"%</div></div>";
+    }}).join("");
+    var instr = (d.instr&&d.instr.length)
+      ? "<p class='d-desc' style='margin-top:12px'><b style=\\"color:#cfd8bd\\">Hinweis:</b> "+esc(d.instr.join(" · "))+"</p>" : "";
+    dsheet.innerHTML =
+      "<div class='grab'></div>"+hero+
+      "<div class='d-name'>"+esc(d.name)+"</div>"+
+      (d.desc?"<p class='d-desc'>"+esc(d.desc)+"</p>":"")+
+      (meta?"<div class='d-meta'>"+meta+"</div>":"")+
+      "<div class='ing'>"+(rows||"<p class='d-desc'>Keine Zutaten hinterlegt.</p>")+"</div>"+
+      instr+
+      "<button class='d-close' id='dClose'>Schließen</button>";
+    dsheet.querySelector('#dClose').onclick=closeDrink;
+    dlg.classList.add('show');
+  }}
+  function closeDrink(){{dlg.classList.remove('show');}}
+  dlg.addEventListener('click',function(e){{if(e.target===dlg)closeDrink();}});
+  document.addEventListener('keydown',function(e){{if(e.key==='Escape')closeDrink();}});
+  document.addEventListener('click',function(e){{
+    var it=e.target.closest && e.target.closest('.item');
+    if(it&&it.dataset.id)openDrink(it.dataset.id);
+  }});
   function apply(){{
     var term=(q.value||'').trim().toLowerCase();
     var any=false;
