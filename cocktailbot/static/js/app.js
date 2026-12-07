@@ -1106,7 +1106,7 @@ const CB = (() => {
       <h3 style="margin:2px 0 4px;font-size:16px">Marke / Header</h3>
       <label class="field">Name im Header (max. 24 Zeichen)
         <input id="gBrand" maxlength="24" value="${(s.brand_name||"n3rdz CocktailBot").replace(/"/g,"&quot;")}" placeholder="n3rdz CocktailBot"></label>
-      <div class="field"><span>Logo statt Name (PNG mit Transparenz oder JPG; empfohlen Höhe ~96 px, max. 2 MB)</span>
+      <div class="field"><span>Logo statt Name (PNG mit Transparenz oder JPG; empfohlen 100 px hoch, Breite max. 640 px; Datei max. 2 MB)</span>
         <div id="gLogoPrev" style="display:flex;align-items:center;gap:10px;margin:6px 0">
           ${s.brand_logo?`<img src="/img/brand?t=${Date.now()}" style="height:40px;max-width:200px;background:#0d0f0a;border-radius:8px;padding:2px">`:`<span style="color:var(--muted)">Kein Logo – es wird der Name angezeigt.</span>`}
         </div>

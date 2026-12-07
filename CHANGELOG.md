@@ -3,6 +3,10 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.28.2] – 2026-12-07
+### Geändert
+- Logo-Empfehlung präzisiert: **100 px hoch, Breite max. 640 px** (Datei max. 2 MB).
+
 ## [1.28.1] – 2026-12-07
 ### Geändert
 - Gästekarte: Reiter „Alkoholfreie Cocktails" → **„Alkoholfrei"** (einheitlich mit
