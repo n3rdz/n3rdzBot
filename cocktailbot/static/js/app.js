@@ -1240,7 +1240,7 @@ const CB = (() => {
       const free = P.free.includes(Number(r.id));
       const row = el(`<div class="part-row" style="gap:10px">
         <span style="flex:1;min-width:120px">${r.name}</span>
-        ${sizes.map(s=>`<input class="prRS sm" data-k="${r.id}|${s}" type="number" step="0.5" placeholder="${s}ml" value="${P.recipe_size[r.id+"|"+s]??""}" style="width:72px">`).join("")}
+        ${sizes.map(s=>`<input class="prRS sm" data-k="${r.id}|${s}" type="number" step="0.5" placeholder="${s} ml" value="${P.recipe_size[r.id+"|"+s]??""}" style="width:88px">`).join("")}
         <label class="mini"><input type="checkbox" class="prFree" data-id="${r.id}" ${free?"checked":""}> Gratis</label>
       </div>`);
       rbox.appendChild(row);

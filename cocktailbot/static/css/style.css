@@ -149,6 +149,11 @@ body.kiosk .ing-line{padding:5px 0}
 .part-row .p-ing{flex:1;min-width:120px}
 .part-row .p-note{flex:1;min-width:120px}
 .part-row input[type=number]{width:70px}
+/* Spinner-Pfeile ausblenden, damit Platzhalter (z.B. "200 ml") nicht abgeschnitten wird */
+input.sm, .part-row input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input.sm::-webkit-outer-spin-button, input.sm::-webkit-inner-spin-button,
+.part-row input[type=number]::-webkit-outer-spin-button,
+.part-row input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 label.mini{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);white-space:nowrap}
 textarea{font-family:inherit;width:100%}
 

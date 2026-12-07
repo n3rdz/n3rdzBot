@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.30.1] – 2026-12-07
+### Behoben
+- Preise „Pro Cocktail & Größe": Der Platzhalter (z. B. „200 ml") wurde im zu
+  schmalen Feld abgeschnitten („200m"). Felder verbreitert und Spinner-Pfeile
+  ausgeblendet, sodass die Einheit vollständig sichtbar ist.
+
 ## [1.30.0] – 2026-12-07
 ### Neu
 - **Bild-Upload direkt im Editor:** Im Zutaten- UND Rezept-Editor lässt sich jetzt
