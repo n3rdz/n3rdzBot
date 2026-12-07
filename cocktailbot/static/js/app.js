@@ -1415,41 +1415,37 @@ const CB = (() => {
 
     const sel = p.querySelector("#pgSel");
     const choose = new Set();
-    const rowRefs = [];                                 // {r, cb}
+    const rowRefs = [];                                 // {r, cb, cat}
     const recs = sortRecipes(state.recipes.filter(r => !r.hidden));
-    const setActive = (key) => qbar.querySelectorAll("button[data-sel]")
-      .forEach(b => b.classList.toggle("primary", b.dataset.sel === key));   // aktiver Button = grün
+    const catOf = r => (r.category || "cocktails");
+    const CATS = [["cocktails", "Cocktails"], ["alkoholfrei", "Alkoholfrei"], ["shots", "Shots"]];
+    // Aktiven Zustand je Kategorie-Button auffrischen (grün = ganze Kategorie gewählt)
+    const refreshBtns = () => qbar.querySelectorAll("button[data-cat]").forEach(b => {
+      const rows = rowRefs.filter(x => x.cat === b.dataset.cat);
+      const allOn = rows.length > 0 && rows.every(x => x.cb.checked);
+      b.classList.toggle("primary", allOn);
+    });
     recs.forEach(r => {
       const row = el(`<label class="mini" style="display:flex;gap:8px;padding:4px 0">
         <input type="checkbox" ${r.available ? "checked" : ""} data-id="${r.id}"> ${r.name}${r.available ? "" : " (aus)"}</label>`);
       if (r.available) choose.add(r.id);
       const cb = row.querySelector("input");
-      cb.onchange = () => { cb.checked ? choose.add(r.id) : choose.delete(r.id); setActive(null); };
+      cb.onchange = () => { cb.checked ? choose.add(r.id) : choose.delete(r.id); refreshBtns(); };
       sel.appendChild(row);
-      rowRefs.push({r, cb});
+      rowRefs.push({r, cb, cat: catOf(r)});
     });
-    // Schnellauswahl nach Kategorie (aktiver Button wird grün markiert)
-    const hasShots = recs.some(r => (r.category || "cocktails") === "shots");
-    const setSel = (pred) => rowRefs.forEach(({r, cb}) => {
-      const on = pred(r); cb.checked = on; on ? choose.add(r.id) : choose.delete(r.id);
-    });
+    // Schnellauswahl nach Kategorie: Mehrfachauswahl zum Umschalten
     const qbar = el(`<div class="btn-row" style="flex-wrap:wrap;gap:6px;margin:0 0 8px">
-      <button class="btn" data-sel="all" style="padding:6px 12px;font-size:13px">Alle</button>
-      <button class="btn" data-sel="cocktails" style="padding:6px 12px;font-size:13px">Cocktails</button>
-      <button class="btn" data-sel="alkoholfrei" style="padding:6px 12px;font-size:13px">Alkoholfrei</button>
-      ${hasShots ? `<button class="btn" data-sel="shots" style="padding:6px 12px;font-size:13px">Shots</button>` : ""}
-      <button class="btn" data-sel="none" style="padding:6px 12px;font-size:13px">Keine</button>
+      ${CATS.map(([k, t]) => `<button class="btn" data-cat="${k}" style="padding:6px 12px;font-size:13px">${t}</button>`).join("")}
     </div>`);
-    const preds = {
-      all: () => true, none: () => false,
-      cocktails: r => (r.category || "cocktails") === "cocktails",
-      alkoholfrei: r => (r.category || "cocktails") === "alkoholfrei",
-      shots: r => (r.category || "cocktails") === "shots",
-    };
-    qbar.querySelectorAll("button[data-sel]").forEach(b => b.onclick = () => {
-      setSel(preds[b.dataset.sel]); setActive(b.dataset.sel);
+    qbar.querySelectorAll("button[data-cat]").forEach(b => b.onclick = () => {
+      const rows = rowRefs.filter(x => x.cat === b.dataset.cat);
+      const allOn = rows.length > 0 && rows.every(x => x.cb.checked);
+      rows.forEach(x => { x.cb.checked = !allOn; allOn ? choose.delete(x.r.id) : choose.add(x.r.id); });
+      refreshBtns();
     });
     sel.parentNode.insertBefore(qbar, sel);
+    refreshBtns();
 
     p.querySelector("#pgCalc").onclick = () => {
       const guests = +p.querySelector("#pgGuests").value || 0;

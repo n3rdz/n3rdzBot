@@ -3,6 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.31.2] – 2026-12-08
+### Geändert
+- Partyplaner-Schnellauswahl: nur noch **Cocktails / Alkoholfrei / Shots** (ohne
+  „Alle"/„Keine"), als **Mehrfachauswahl zum Umschalten** – Kategorien lassen sich
+  kombinieren, jede aktive Kategorie ist grün (Akzentfarbe). Erneuter Klick nimmt
+  die Kategorie wieder raus.
+
 ## [1.31.1] – 2026-12-08
 ### Neu
 - **Partyplaner: Schnellauswahl nach Kategorie** (Alle / Cocktails / Alkoholfrei /
