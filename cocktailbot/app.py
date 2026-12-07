@@ -238,7 +238,13 @@ def menu():
                 price = ("Gratis" if pr == 0 else f"{pr:.2f} €".replace(".", ","))
             avail = "" if r.get("available") else " <span class='out'>(zzt. aus)</span>"
             abv = f" · {r['abv']}%" if r.get("abv") else ""
-            rows += (f"<div class='item'><div class='it-main'>"
+            img = ""
+            if r.get("image"):
+                # Bild ueber den endungsunabhaengigen Resolver; faellt es aus,
+                # wird das <img> per onerror ausgeblendet (dann nur Text).
+                img = (f"<img class='thumb' src='/img/cocktail/{r['image']}' "
+                       f"alt='' loading='lazy' onerror=\"this.style.display='none'\">")
+            rows += (f"<div class='item'>{img}<div class='it-main'>"
                      f"<div class='it-name'>{r['name']}{avail}</div>"
                      f"<div class='it-desc'>{r.get('description','')}{abv}</div></div>"
                      f"<div class='it-price'>{price}</div></div>")
@@ -252,12 +258,15 @@ def menu():
   .brand span{{color:#c6ff00}}
   .sub{{text-align:center;color:#9aa285;margin-bottom:22px}}
   h2{{color:#c6ff00;border-bottom:1px solid #2a3018;padding-bottom:6px;margin:26px 0 10px;font-size:20px}}
-  .item{{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #1a1e12}}
+  .item{{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #1a1e12}}
+  .thumb{{width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none;background:#1a1e12}}
+  .it-main{{flex:1;min-width:0}}
   .it-name{{font-weight:700;font-size:17px}} .it-desc{{color:#9aa285;font-size:14px;margin-top:2px}}
   .it-price{{font-weight:800;color:#c6ff00;white-space:nowrap}}
   .out{{color:#ff5a4d;font-size:13px;font-weight:600}}
   @media print{{body{{background:#fff;color:#000}} .it-desc,.sub{{color:#555}}
-    h2,.it-price,.brand span{{color:#000}} .item{{border-color:#ddd}}}}
+    h2,.it-price,.brand span{{color:#000}} .item{{border-color:#ddd}}
+    .thumb{{-webkit-print-color-adjust:exact;print-color-adjust:exact}}}}
 </style></head><body><div class="wrap">
   <div class="brand">Cocktail<span>Bot</span></div>
   <div class="sub">Getränkekarte</div>

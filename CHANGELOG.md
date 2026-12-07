@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.21.0] – 2026-12-07
+### Neu
+- **Gäste-Getränkekarte (`/menu`) mit Bildern:** Jeder Drink bekommt ein
+  Thumbnail (endungsunabhängiger Bild-Resolver). Fehlt ein Bild, wird es sauber
+  ausgeblendet (nur Text). Auch im Druck mit Bildern.
+
 ## [1.20.2] – 2026-12-07
 ### Neu
 - **Versionsnummer 5 Sekunden gedrückt halten** (oben rechts) lädt nach kurzer
