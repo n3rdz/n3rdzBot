@@ -262,9 +262,11 @@ const CB = (() => {
     sheet.querySelector("#payCancel").onclick = closeCheckout;
     // Status pollen
     clearInterval(checkoutTimer);
+    let claimed = false;                       // verhindert doppelten prepare-Aufruf
     checkoutTimer = setInterval(async () => {
       const s = await api("/api/pay/status/" + r.order_id);
-      if (s.status === "paid") {
+      if (s.status === "paid" && !claimed) {
+        claimed = true;                        // synchron: ein zweiter Poll bricht hier ab
         clearInterval(checkoutTimer);
         $("#payMsg").textContent = "Bezahlung erfolgreich!";
         const pr2 = await post("/api/pay/prepare", {order_id: r.order_id});

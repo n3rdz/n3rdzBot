@@ -3,6 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.30.2] – 2026-12-07
+### Behoben
+- Nach erfolgreicher Zahlung erschien manchmal die rote Meldung „Keine gueltige,
+  bezahlte Bestellung". Ursache: der 2-Sekunden-Checkout-Poll konnte `prepare`
+  doppelt auslösen (erster Aufruf macht den Drink, zweiter lief ins Leere). Jetzt
+  wird `prepare` garantiert nur noch einmal ausgelöst.
+
 ## [1.30.1] – 2026-12-07
 ### Behoben
 - Preise „Pro Cocktail & Größe": Der Platzhalter (z. B. „200 ml") wurde im zu
