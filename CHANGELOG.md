@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.23.0] – 2026-12-07
+### Neu
+- **WLED-API-Hilfe auf der LED-Seite:** Aufklappbarer Bereich mit der
+  Grundstruktur der HTTP-Befehle (`/win` mit T/A/R/G/B/FX/PL …), einem Beispiel
+  und einem Link zur offiziellen Doku (kno.wled.ge/interfaces/http-api).
+
 ## [1.22.0] – 2026-12-07
 ### Neu
 - **Gäste-Getränkekarte mit Reitern + Suche:** Oben Reiter je Kategorie

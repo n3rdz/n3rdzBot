@@ -1216,6 +1216,19 @@ const CB = (() => {
       ${statuses.map(([k,t])=>`<label class="field">${t}
         <span style="display:flex;gap:8px"><input class="wUrl" data-k="${k}" value="${(st[k]||"").replace(/"/g,"&quot;")}" placeholder="http://..." style="flex:1">
         <button class="btn wTest" data-k="${k}" style="padding:8px 14px">Test</button></span></label>`).join("")}
+      <details class="wled-api" style="margin:10px 0 4px;border:1px solid var(--line,#2a3018);border-radius:12px;padding:10px 12px">
+        <summary style="cursor:pointer;font-weight:700;color:var(--muted)">WLED-API: Befehls-Grundstruktur</summary>
+        <p style="color:var(--muted);font-size:13px;margin:.6em 0 .3em">Einfache GET-Befehle an <code>http://&lt;WLED-IP&gt;/win</code> (mehrere mit <code>&amp;</code> kombinierbar):</p>
+        <ul style="color:var(--muted);font-size:13px;line-height:1.7;margin:.2em 0 .4em;padding-left:1.1em">
+          <li><code>&amp;T=1</code> ein · <code>&amp;T=0</code> aus · <code>&amp;T=2</code> umschalten</li>
+          <li><code>&amp;A=128</code> Helligkeit (0–255)</li>
+          <li><code>&amp;R=255&amp;G=0&amp;B=0</code> Farbe (RGB)</li>
+          <li><code>&amp;FX=0</code> Effekt-Nr. · <code>&amp;SX=128</code> Tempo · <code>&amp;IX=128</code> Intensität</li>
+          <li><code>&amp;PL=1</code> Preset Nr. · <code>&amp;PS=1</code> Preset speichern</li>
+        </ul>
+        <p style="color:var(--muted);font-size:13px;margin:.3em 0">Beispiel „Fertig" grün an: <code>http://wled.local/win&amp;T=1&amp;A=200&amp;R=0&amp;G=255&amp;B=0</code></p>
+        <p style="font-size:13px;margin:.3em 0 0">Komplett (inkl. JSON-API): <a href="https://kno.wled.ge/interfaces/http-api/" target="_blank" rel="noopener" style="color:var(--accent,#c6ff00)">kno.wled.ge/interfaces/http-api</a></p>
+      </details>
       <button class="btn primary big" id="wSave">Speichern</button></div>`);
     p.querySelectorAll(".wTest").forEach(b=> b.onclick=async()=>{
       // zuerst speichern, dann testen
