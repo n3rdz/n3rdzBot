@@ -1507,30 +1507,43 @@ const CB = (() => {
   $("#detailModal").onclick = (e) => { if (e.target.id === "detailModal") closeDetail(); };
   $("#editModal").onclick = (e) => { if (e.target.id === "editModal") closeEditor(); };
 
-  // Dreifachklick auf die Versionsnummer -> Seite neu laden (nach Rückfrage).
-  // Drei Klicks, damit es nicht versehentlich ausgelöst wird.
+  // Versionsnummer 5 Sekunden gedrückt halten -> Seite neu laden (nach Rückfrage).
+  // Langes Halten, damit es nicht versehentlich ausgelöst wird (auch Touch-tauglich).
   const _ver = $("#appVer");
   if (_ver) {
     _ver.style.cursor = "pointer";
-    _ver.title = "Dreifachklick: Seite neu laden";
-    let _clicks = 0, _timer = null;
-    _ver.addEventListener("click", () => {
-      _clicks++;
-      clearTimeout(_timer);
-      _timer = setTimeout(() => { _clicks = 0; }, 700);  // Zähler zurücksetzen
-      if (_clicks < 3) return;
-      _clicks = 0; clearTimeout(_timer);
-      const m = el(`<div class="modal" style="z-index:1100"><div class="sheet" style="width:min(420px,94vw)">
-        <h2>Seite neu laden?</h2>
-        <p style="color:var(--muted);margin:.2em 0 1em">Lädt die Oberfläche neu und holt den aktuellen Stand.</p>
-        <div class="btn-row"><button class="btn" id="rlX">Abbrechen</button>
-          <button class="btn primary" id="rlOk" style="flex:1">Neu laden</button></div></div></div>`);
-      document.body.appendChild(m);
-      const close = () => m.remove();
-      m.querySelector("#rlX").onclick = close;
-      m.querySelector("#rlOk").onclick = () => location.reload();
-      m.onclick = (e) => { if (e.target === m) close(); };
-    });
+    _ver.style.userSelect = "none";
+    _ver.style.touchAction = "none";
+    _ver.title = "5 Sek. gedrückt halten: Seite neu laden";
+    const HOLD_MS = 5000;
+    let _hold = null;
+    const cancelHold = () => {
+      if (_hold) { clearTimeout(_hold); _hold = null; }
+      _ver.style.opacity = "";
+    };
+    const startHold = (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      cancelHold();
+      _ver.style.opacity = "0.55";                    // visuelles Feedback während des Haltens
+      _hold = setTimeout(() => {
+        cancelHold();
+        const m = el(`<div class="modal" style="z-index:1100"><div class="sheet" style="width:min(420px,94vw)">
+          <h2>Seite neu laden?</h2>
+          <p style="color:var(--muted);margin:.2em 0 1em">Lädt die Oberfläche neu und holt den aktuellen Stand.</p>
+          <div class="btn-row"><button class="btn" id="rlX">Abbrechen</button>
+            <button class="btn primary" id="rlOk" style="flex:1">Neu laden</button></div></div></div>`);
+        document.body.appendChild(m);
+        const close = () => m.remove();
+        m.querySelector("#rlX").onclick = close;
+        m.querySelector("#rlOk").onclick = () => location.reload();
+        m.onclick = (ev) => { if (ev.target === m) close(); };
+      }, HOLD_MS);
+    };
+    _ver.addEventListener("pointerdown", startHold);
+    _ver.addEventListener("pointerup", cancelHold);
+    _ver.addEventListener("pointerleave", cancelHold);
+    _ver.addEventListener("pointercancel", cancelHold);
+    _ver.addEventListener("contextmenu", (e) => e.preventDefault());  // Long-Press-Menü unterdrücken
   }
 
   load();

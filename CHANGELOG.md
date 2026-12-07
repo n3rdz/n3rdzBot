@@ -3,11 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
-## [1.20.1] – 2026-12-07
+## [1.20.2] – 2026-12-07
 ### Neu
-- **Dreifachklick auf die Versionsnummer** (oben rechts) lädt nach kurzer
+- **Versionsnummer 5 Sekunden gedrückt halten** (oben rechts) lädt nach kurzer
   Rückfrage die Seite neu – praktisch, um nach SSH-/Config-Änderungen den
-  aktuellen Stand zu holen. Drei Klicks, damit es nicht versehentlich passiert.
+  aktuellen Stand zu holen. Langes Halten (mit visuellem Feedback), damit es
+  nicht versehentlich passiert; touch-tauglich.
 
 ## [1.20.0] – 2026-12-07
 ### Geändert
