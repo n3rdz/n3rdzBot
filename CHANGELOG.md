@@ -3,6 +3,24 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.19.0] – 2026-12-07
+### Neu
+- **Additive Standard-Übernahme beim Menü-Update:** Neue ausgelieferte
+  Standard-Rezepte und -Zutaten (z. B. die drei alkoholfreien Blau-Mocktails)
+  werden beim Update automatisch ergänzt, ohne bestehende Rezepte, Zutaten,
+  Füllstände, Preise, Statistik oder Einstellungen zu verändern (`merge_defaults.py`).
+  Abgleich über `id` (ersatzweise Name); rein additiv, nie überschreibend.
+### Geändert
+- Update-Skript in `scripts/cocktailbot-update.sh` ausgelagert (einzige Quelle)
+  und beim `apply` selbst-aktualisierend: Verbesserungen am Updater kommen künftig
+  per Git automatisch mit. Live-Daten werden jetzt dateiweise gesichert, damit
+  `data/` frisch aus Git kommt (Grundlage der additiven Übernahme).
+- Installer installiert den Updater aus `scripts/` statt aus eingebettetem Text.
+### Hinweis
+- Die 0-%-Korrektur an der **bestehenden** Zutat „Blue Curaçao" wird – wie jede
+  Änderung an vorhandenen Einträgen – bewusst NICHT übernommen (additiv = nur
+  Ergänzung). Einmalig im Zutaten-Editor setzen.
+
 ## [1.11.0] – 2026-11-05
 ### Geändert
 - „Pumpen & GPIO" und „Kalibrierung" zu **einer Seite „Pumpen"** zusammengefasst

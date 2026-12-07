@@ -69,59 +69,15 @@ SERVICE="cocktailbot"
 EOF
 chmod 644 /etc/cocktailbot/update.conf
 
-cat > "${UPDATE_BIN}" <<'UPDEOF'
-#!/usr/bin/env bash
-# Menue-Update fuer CocktailBot: holt die neueste Version aus Git und startet
-# den Dienst neu. Live-Daten bleiben erhalten. Aufruf durch die App per
-#   sudo -n /usr/local/bin/cocktailbot-update.sh check|apply
-# Laeuft als root; git selbst als App-Benutzer.
-set -Eeuo pipefail
-CONF=/etc/cocktailbot/update.conf
-[ -r "$CONF" ] && . "$CONF"
-[ -r /etc/cocktailbot/update.env ] && . /etc/cocktailbot/update.env   # optional: GH_UPDATE_TOKEN
-: "${APP_DIR:?APP_DIR fehlt}"; : "${APP_USER:?APP_USER fehlt}"
-: "${BRANCH:=main}"; : "${SERVICE:=cocktailbot}"
-: "${REPO_URL:=https://github.com/n3rdz/n3rdzBot.git}"
-
-# Bei privatem Repo: Token aus update.env in die URL einsetzen.
-AUTH_URL="$REPO_URL"
-if [ -n "${GH_UPDATE_TOKEN:-}" ]; then
-  AUTH_URL="https://x-access-token:${GH_UPDATE_TOKEN}@${REPO_URL#https://}"
+# Menue-Update-Skript aus dem Repo installieren (einzige Quelle; haelt sich
+# bei kuenftigen Updates selbst aktuell).
+if [ -f "${APP_DIR}/scripts/cocktailbot-update.sh" ]; then
+  install -m 755 "${APP_DIR}/scripts/cocktailbot-update.sh" "${UPDATE_BIN}"
+elif [ -f "${APP_SRC}/scripts/cocktailbot-update.sh" ]; then
+  install -m 755 "${APP_SRC}/scripts/cocktailbot-update.sh" "${UPDATE_BIN}"
+else
+  echo "WARN: scripts/cocktailbot-update.sh nicht gefunden - Menue-Update nicht installiert." >&2
 fi
-
-run_git(){ sudo -u "$APP_USER" git -C "$APP_DIR" -c safe.directory="$APP_DIR" "$@"; }
-
-case "${1:-check}" in
-  check)
-    run_git fetch --quiet "$AUTH_URL" "$BRANCH" 2>/dev/null || true
-    LOCAL="$(run_git rev-parse HEAD 2>/dev/null || echo '')"
-    REMOTE="$(run_git rev-parse FETCH_HEAD 2>/dev/null || echo '')"
-    BEHIND="$(run_git rev-list --count "${LOCAL}..${REMOTE}" 2>/dev/null || echo 0)"
-    CUR="$(tr -d '[:space:]' < "$APP_DIR/VERSION" 2>/dev/null || echo '?')"
-    LAT="$(run_git show "FETCH_HEAD:VERSION" 2>/dev/null | tr -d '[:space:]' || echo '')"
-    LOG="$(run_git log --pretty=format:'%h %s' "${LOCAL}..${REMOTE}" 2>/dev/null | head -20 || true)"
-    python3 - "$CUR" "$LAT" "$BEHIND" "$LOG" <<'PY'
-import json, sys
-cur, lat, behind, log = (sys.argv + ["", "", "0", ""])[1:5]
-print(json.dumps({"current": cur or "?", "latest": lat or cur or "?",
-                  "behind": int(behind or 0), "log": log}))
-PY
-    ;;
-  apply)
-    BAK="$(mktemp -d)"
-    cp -a "$APP_DIR/cocktailbot/data" "$BAK/data"          # Live-Daten sichern
-    run_git fetch --quiet "$AUTH_URL" "$BRANCH"
-    run_git reset --hard FETCH_HEAD                        # Code auf neueste Version
-    cp -a "$BAK/data/." "$APP_DIR/cocktailbot/data/"       # Nutzerdaten haben Vorrang
-    rm -rf "$BAK"
-    chown -R "$APP_USER":"$APP_USER" "$APP_DIR"
-    systemctl restart "$SERVICE"
-    echo '{"ok":true}'
-    ;;
-  *) echo "usage: $0 check|apply" >&2; exit 2 ;;
-esac
-UPDEOF
-chmod 755 "${UPDATE_BIN}"
 
 cat > /etc/sudoers.d/cocktailbot-update <<EOF
 ${USER_NAME} ALL=(root) NOPASSWD: ${UPDATE_BIN}
