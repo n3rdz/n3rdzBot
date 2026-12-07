@@ -1267,6 +1267,7 @@ const CB = (() => {
     const w = el('<div></div>'); w.appendChild(backTile());
     const s = state.settings; const W = s.wled || {status:{}};
     const st = W.status || {};
+    const O = s.osc || {}; const ov = O.values || {};
     const statuses = [["ready","Bereit"],["busy","Zubereitung läuft"],["error","Fehler"],["done","Fertig"]];
     const p = el(`<div class="panel"><h3>LED-Statusanzeige</h3>
       <h3 style="margin-top:8px">Pico 2 (USB-LED)</h3>
@@ -1291,19 +1292,40 @@ const CB = (() => {
         <p style="color:var(--muted);font-size:13px;margin:.3em 0">Beispiel „Fertig" grün an: <code>http://wled.local/win&amp;T=1&amp;A=200&amp;R=0&amp;G=255&amp;B=0</code></p>
         <p style="font-size:13px;margin:.3em 0 0">Komplett (inkl. JSON-API): <a href="https://kno.wled.ge/interfaces/http-api/" target="_blank" rel="noopener" style="color:var(--accent,#c6ff00)">kno.wled.ge/interfaces/http-api</a></p>
       </details>
-      <button class="btn primary big" id="wSave">Speichern</button></div>`);
+      <h3 style="margin-top:14px">OSC (Lichtpult)</h3>
+      <p style="color:var(--muted);font-size:13px">Sendet pro Status eine OSC-Nachricht per UDP an ein Ziel (eine Adresse, je Status ein Zahlenwert, z. B. Cue-/Preset-Nummer).</p>
+      <label class="field"><span><input type="checkbox" id="oEn" ${O.enabled?"checked":""}> OSC aktiv</span></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <label class="field" style="flex:2;min-width:160px">Host (IP des Pults)<input id="oHost" value="${(O.host||"").replace(/"/g,"&quot;")}" placeholder="192.168.10.x"></label>
+        <label class="field" style="flex:1;min-width:90px">Port<input id="oPort" type="number" value="${O.port||8000}" placeholder="8000"></label>
+      </div>
+      <label class="field">OSC-Adresse<input id="oAddr" value="${(O.address||"/cocktailbot").replace(/"/g,"&quot;")}" placeholder="/cocktailbot"></label>
+      <p style="color:var(--muted);font-size:13px;margin:.4em 0 .2em">Wert je Status (Ganzzahl; leer = nichts senden):</p>
+      ${statuses.map(([k,t])=>`<label class="field">${t}
+        <span style="display:flex;gap:8px"><input class="oVal" data-k="${k}" type="number" value="${ov[k]!=null?ov[k]:""}" placeholder="z. B. 10" style="flex:1">
+        <button class="btn oTest" data-k="${k}" style="padding:8px 14px">Test</button></span></label>`).join("")}
+      <p style="color:var(--muted);font-size:12px;margin:.2em 0 0">Beispiel: Adresse <code>/cocktailbot</code>, Fertig = <code>12</code> → es wird <code>/cocktailbot 12</code> gesendet.</p>
+      <button class="btn primary big" id="wSave" style="margin-top:12px">Speichern</button></div>`);
     p.querySelectorAll(".wTest").forEach(b=> b.onclick=async()=>{
       // zuerst speichern, dann testen
       await saveWled(p); await post("/api/wled/test",{status:b.dataset.k}); toast("Test gesendet");
+    });
+    p.querySelectorAll(".oTest").forEach(b=> b.onclick=async()=>{
+      await saveWled(p); const r=await post("/api/osc/test",{status:b.dataset.k});
+      toast(r.ok?"OSC-Test gesendet":"Kein OSC-Host gesetzt", !r.ok);
     });
     p.querySelector("#wSave").onclick = async()=>{ await saveWled(p); toast("Gespeichert"); load(); };
     w.appendChild(p); return w;
   }
   async function saveWled(p){
     const status={}; p.querySelectorAll(".wUrl").forEach(i=> status[i.dataset.k]=i.value.trim());
+    const values={}; p.querySelectorAll(".oVal").forEach(i=>{ const v=i.value.trim(); if(v!=="") values[i.dataset.k]=parseInt(v,10); });
     await post("/api/settings",{settings:{
       led_enabled:p.querySelector("#wLed").checked, pico_port:p.querySelector("#wPort").value,
-      wled:{enabled:p.querySelector("#wEn").checked, status}}});
+      wled:{enabled:p.querySelector("#wEn").checked, status},
+      osc:{enabled:p.querySelector("#oEn").checked, host:p.querySelector("#oHost").value.trim(),
+           port:parseInt(p.querySelector("#oPort").value,10)||8000,
+           address:p.querySelector("#oAddr").value.trim()||"/cocktailbot", values}}});
   }
 
   // ---- Partyplaner ----

@@ -3,6 +3,14 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.29.0] – 2026-12-07
+### Neu
+- **OSC an ein Lichtpult (LED-Seite):** Zusätzlich zu WLED kann pro Status
+  (Bereit/Zubereitung/Fehler/Fertig) eine OSC-Nachricht per UDP gesendet werden.
+  Ein Ziel (Host/Port), eine Adresse (Standard `/cocktailbot`), je Status ein
+  Ganzzahl-Wert (z. B. Cue-/Preset-Nummer) – leer = nichts senden. Pro Status
+  ein Test-Button. Ohne Zusatzpakete (reines UDP, `hardware/osc.py`).
+
 ## [1.28.2] – 2026-12-07
 ### Geändert
 - Logo-Empfehlung präzisiert: **100 px hoch, Breite max. 640 px** (Datei max. 2 MB).

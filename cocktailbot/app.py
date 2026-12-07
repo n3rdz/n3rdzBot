@@ -29,6 +29,7 @@ from .core.payments import PaymentManager
 from .hardware.pumps import PumpController
 from .hardware.leds import LedController
 from .hardware.wled import WledController
+from .hardware.osc import OscController
 
 try:
     import qrcode  # auf dem Pi: apt install python3-qrcode
@@ -62,21 +63,23 @@ def get_settings() -> dict:
 class StatusNotifier:
     """Meldet Zustaende gleichzeitig an die Pico-LED und an WLED."""
 
-    def __init__(self, leds: LedController, wled: WledController):
+    def __init__(self, leds: LedController, wled: WledController,
+                 osc: "OscController | None" = None):
         self.leds = leds
         self.wled = wled
+        self.osc = osc or OscController()
 
     def ready(self):
-        self.leds.ready(); self.wled.trigger("ready")
+        self.leds.ready(); self.wled.trigger("ready"); self.osc.trigger("ready")
 
     def busy(self):
-        self.leds.busy(); self.wled.trigger("busy")
+        self.leds.busy(); self.wled.trigger("busy"); self.osc.trigger("busy")
 
     def error(self):
-        self.leds.error(); self.wled.trigger("error")
+        self.leds.error(); self.wled.trigger("error"); self.osc.trigger("error")
 
     def done(self):
-        self.wled.trigger("done")
+        self.wled.trigger("done"); self.osc.trigger("done")
 
     def blink(self, r=255, g=0, b=0):
         self.leds.blink(r, g, b)
@@ -97,7 +100,11 @@ leds_ctl = LedController(
 _wcfg = _settings.get("wled", {}) or {}
 wled_ctl = WledController(enabled=_wcfg.get("enabled", False),
                           status_urls=_wcfg.get("status", {}))
-notifier = StatusNotifier(leds_ctl, wled_ctl)
+_ocfg = _settings.get("osc", {}) or {}
+osc_ctl = OscController(enabled=_ocfg.get("enabled", False), host=_ocfg.get("host", ""),
+                        port=_ocfg.get("port", 8000), address=_ocfg.get("address", "/cocktailbot"),
+                        values=_ocfg.get("values", {}))
+notifier = StatusNotifier(leds_ctl, wled_ctl, osc_ctl)
 prep = PreparationManager(pumps_ctl, notifier, get_settings)
 payments = PaymentManager()
 notifier.ready()
@@ -902,10 +909,28 @@ def api_settings_save():
         else:
             settings[key] = val
     storage.save("settings", settings)
-    # WLED-Konfiguration sofort uebernehmen
+    # WLED-/OSC-Konfiguration sofort uebernehmen
     wcfg = settings.get("wled", {}) or {}
     wled_ctl.update(wcfg.get("enabled", False), wcfg.get("status", {}))
+    ocfg = settings.get("osc", {}) or {}
+    osc_ctl.update(ocfg.get("enabled", False), ocfg.get("host", ""),
+                   ocfg.get("port", 8000), ocfg.get("address", "/cocktailbot"),
+                   ocfg.get("values", {}))
     return jsonify({"ok": True, "settings": settings})
+
+
+@app.post("/api/osc/test")
+def api_osc_test():
+    """Sendet testweise den OSC-Wert eines Status (oder einen freien Wert)."""
+    data = request.get_json(silent=True) or {}
+    o = get_settings().get("osc", {}) or {}
+    osc_ctl.update(True, o.get("host", ""), o.get("port", 8000),
+                   o.get("address", "/cocktailbot"), o.get("values", {}))
+    if "value" in data and data["value"] not in (None, ""):
+        osc_ctl.test(data["value"])
+    else:
+        osc_ctl.test((o.get("values", {}) or {}).get(data.get("status", "ready")))
+    return jsonify({"ok": bool(o.get("host"))})
 
 
 @app.post("/api/wled/test")
@@ -1139,6 +1164,9 @@ def _restore_backup_bytes(raw: bytes):
     s = storage.load("settings", {}) or {}
     w = s.get("wled", {}) or {}
     wled_ctl.update(w.get("enabled", False), w.get("status", {}))
+    o = s.get("osc", {}) or {}
+    osc_ctl.update(o.get("enabled", False), o.get("host", ""), o.get("port", 8000),
+                   o.get("address", "/cocktailbot"), o.get("values", {}))
 
 
 # Einzige Quelle fuer die Mail-Konfiguration: diese Datei. Sie wird sowohl per
