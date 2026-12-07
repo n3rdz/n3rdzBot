@@ -3,6 +3,11 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.25.1] – 2026-12-07
+### Geändert
+- Sortier-Option „Eigene Reihenfolge (wie im Original)" → nur noch
+  **„Eigene Reihenfolge"**.
+
 ## [1.25.0] – 2026-12-07
 ### Geändert
 - **Gästekarte folgt „nicht zapfbare ausblenden":** Ist die Option auf der

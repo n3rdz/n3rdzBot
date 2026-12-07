@@ -1074,7 +1074,7 @@ const CB = (() => {
         <input id="gSizes" value="${(s.sizes_ml || []).join(", ")}"></label>
       <label class="field">Standardgröße (ml)<input id="gDef" type="number" value="${s.default_size_ml || 300}"></label>
       <label class="field">Sortierung der Cocktailkarten<select id="gSort">
-        <option value="original" ${(s.recipe_sort_mode||"original")==="original"?"selected":""}>Eigene Reihenfolge (wie im Original)</option>
+        <option value="original" ${(s.recipe_sort_mode||"original")==="original"?"selected":""}>Eigene Reihenfolge</option>
         <option value="name" ${s.recipe_sort_mode==="name"?"selected":""}>Name (A–Z)</option>
         <option value="abv" ${s.recipe_sort_mode==="abv"?"selected":""}>Alkoholgehalt (hoch→niedrig)</option>
         <option value="availability" ${s.recipe_sort_mode==="availability"?"selected":""}>Verfügbarkeit</option>
