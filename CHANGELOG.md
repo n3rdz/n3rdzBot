@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.28.0] – 2026-12-07
+### Geändert
+- **Shots-Reiter im Header** wird ausgeblendet, wenn keine anzeigbaren Shots
+  vorhanden sind (keine Shot-Rezepte bzw. – bei aktiver Option – keine
+  verfügbaren). War man auf dem Reiter, springt die Ansicht auf „Cocktails".
+
 ## [1.27.0] – 2026-12-07
 ### Neu
 - **Header-Marke konfigurierbar (Allgemein):** Standardname ist jetzt

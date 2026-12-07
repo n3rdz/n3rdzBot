@@ -76,6 +76,16 @@ const CB = (() => {
         brandEl.innerHTML = nm.replace(/Bot\b/, '<span>Bot</span>');
       }
     }
+    // Shots-Reiter nur zeigen, wenn es anzeigbare Shots gibt.
+    const shotsTab = document.querySelector('#tabs button[data-cat="shots"]');
+    if (shotsTab) {
+      const hideUnavail = !!state.settings.hide_unavailable;
+      const hasShots = (state.recipes || []).some(r =>
+        (r.category || "cocktails") === "shots" && !r.hidden &&
+        (r.available || !hideUnavail));
+      shotsTab.style.display = hasShots ? "" : "none";
+      if (!hasShots && cat === "shots") cat = "cocktails";   // weg vom leeren Reiter
+    }
     render();
     // Falls gerade etwas läuft -> Fortschritt zeigen
     if (state.status && state.status.state === "running") startPolling();
