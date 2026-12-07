@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.20.1] – 2026-12-07
+### Neu
+- **Dreifachklick auf die Versionsnummer** (oben rechts) lädt nach kurzer
+  Rückfrage die Seite neu – praktisch, um nach SSH-/Config-Änderungen den
+  aktuellen Stand zu holen. Drei Klicks, damit es nicht versehentlich passiert.
+
 ## [1.20.0] – 2026-12-07
 ### Geändert
 - **Mail-Config: eine einzige Quelle (`mail.env`).** Die App liest die
