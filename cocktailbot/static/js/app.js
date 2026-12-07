@@ -862,6 +862,7 @@ const CB = (() => {
       const row = el(`<div class="part-row">
         <select class="p-ing">${opts}</select>
         <input class="p-ml sm" type="number" value="${part.amount_ml}" style="width:70px"> ml
+        <span class="p-cl" style="color:var(--muted);font-size:12px;white-space:nowrap" title="Standard-Shot: 4 cl = 40 ml"></span>
         <label class="mini"><input type="checkbox" class="p-man" ${part.manual ? "checked" : ""}> manuell (Gast)</label>
         <label class="mini"><input type="checkbox" class="p-del" ${part.delayed ? "checked" : ""}> erst am Ende</label>
         <input class="p-note" placeholder="Hinweis (optional)" value="${(part.instruction || "").replace(/"/g, "&quot;")}">
@@ -869,6 +870,9 @@ const CB = (() => {
       </div>`);
       // "manuell" und "erst am Ende" schließen sich sinnvoll nicht aus, aber
       // bei manuell ist der Startversatz egal.
+      const mlInp = row.querySelector(".p-ml"), clOut = row.querySelector(".p-cl");
+      const updCl = () => { const v = +mlInp.value || 0; clOut.textContent = "= " + (v / 10).toLocaleString("de-DE", {maximumFractionDigits: 1}) + " cl"; };
+      mlInp.addEventListener("input", updCl); updCl();
       row.querySelector(".p-rm").onclick = () => row.remove();
       partsBox.appendChild(row);
     };

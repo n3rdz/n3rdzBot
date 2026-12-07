@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.32.0] – 2026-12-08
+### Neu
+- **Rezept-Editor: Live-cl-Anzeige neben jedem ml-Feld** (z. B. „= 4 cl" bei 40 ml).
+  Hilft besonders bei Shots; aktualisiert sich beim Tippen und ist touch-tauglich
+  (zusätzlich Tooltip „Standard-Shot: 4 cl = 40 ml").
+
 ## [1.31.2] – 2026-12-08
 ### Geändert
 - Partyplaner-Schnellauswahl: nur noch **Cocktails / Alkoholfrei / Shots** (ohne
