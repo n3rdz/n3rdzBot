@@ -3,6 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.22.0] – 2026-12-07
+### Neu
+- **Gäste-Getränkekarte mit Reitern + Suche:** Oben Reiter je Kategorie
+  (Cocktails / Alkoholfreie Cocktails / Shots, soweit vorhanden) zum Umschalten,
+  plus ein **Suchfeld**, das über alle Drinks (Name + Beschreibung) sucht. Beim
+  Drucken werden Reiter/Suche ausgeblendet und alle Kategorien gezeigt.
+
 ## [1.21.0] – 2026-12-07
 ### Neu
 - **Gäste-Getränkekarte (`/menu`) mit Bildern:** Jeder Drink bekommt ein

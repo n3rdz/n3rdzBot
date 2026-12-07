@@ -223,13 +223,18 @@ def menu():
     settings = get_settings()
     prices_on = bool((settings.get("prices", {}) or {}).get("enabled"))
     default_size = settings.get("default_size_ml", 300)
-    cats = [("cocktails", "Cocktails"), ("alkoholfrei", "Alkoholfrei"), ("shots", "Shots")]
+    cats = [("cocktails", "Cocktails"), ("alkoholfrei", "Alkoholfreie Cocktails"),
+            ("shots", "Shots")]
+    import html as _html
+    tabs = ""
     sections = ""
+    first = True
     for ckey, clabel in cats:
         items = [r for r in recipes if (r.get("category") or "cocktails") == ckey
                  and not r.get("hidden")]
         if not items:
             continue
+        tabs += f"<button class='tab{' active' if first else ''}' data-cat='{ckey}'>{clabel}</button>"
         rows = ""
         for r in sorted(items, key=lambda x: x.get("sort_order", 0)):
             pr = price_for(r, default_size)
@@ -244,11 +249,16 @@ def menu():
                 # wird das <img> per onerror ausgeblendet (dann nur Text).
                 img = (f"<img class='thumb' src='/img/cocktail/{r['image']}' "
                        f"alt='' loading='lazy' onerror=\"this.style.display='none'\">")
-            rows += (f"<div class='item'>{img}<div class='it-main'>"
+            # Suchtext (Name + Beschreibung) klein geschrieben als data-Attribut.
+            s = _html.escape((r.get("name", "") + " " + r.get("description", "")).lower(),
+                             quote=True)
+            rows += (f"<div class='item' data-s=\"{s}\">{img}<div class='it-main'>"
                      f"<div class='it-name'>{r['name']}{avail}</div>"
                      f"<div class='it-desc'>{r.get('description','')}{abv}</div></div>"
                      f"<div class='it-price'>{price}</div></div>")
-        sections += f"<h2>{clabel}</h2>{rows}"
+        style = "" if first else " style='display:none'"
+        sections += f"<section class='sec' data-cat='{ckey}'{style}><h2>{clabel}</h2>{rows}</section>"
+        first = False
     html = f"""<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Getränkekarte</title>
 <style>
@@ -264,14 +274,59 @@ def menu():
   .it-name{{font-weight:700;font-size:17px}} .it-desc{{color:#9aa285;font-size:14px;margin-top:2px}}
   .it-price{{font-weight:800;color:#c6ff00;white-space:nowrap}}
   .out{{color:#ff5a4d;font-size:13px;font-weight:600}}
+  .tabs{{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 12px}}
+  .tab{{background:#1b1f14;color:#cfd8bd;border:1px solid #2a3018;border-radius:999px;
+        padding:9px 18px;font-size:15px;font-weight:700;cursor:pointer}}
+  .tab.active{{background:#c6ff00;color:#0d0f0a;border-color:#c6ff00}}
+  .search{{display:block;width:100%;box-sizing:border-box;margin:0 0 20px;padding:12px 14px;
+           border-radius:12px;border:1px solid #2a3018;background:#15180f;color:#f2f5e9;font-size:16px}}
+  .search::placeholder{{color:#6f7a58}}
+  #empty{{display:none;text-align:center;color:#9aa285;padding:34px 0}}
   @media print{{body{{background:#fff;color:#000}} .it-desc,.sub{{color:#555}}
     h2,.it-price,.brand span{{color:#000}} .item{{border-color:#ddd}}
-    .thumb{{-webkit-print-color-adjust:exact;print-color-adjust:exact}}}}
+    .thumb{{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    .tabs,.search{{display:none!important}} .sec{{display:block!important}}
+    .item{{display:flex!important}}}}
 </style></head><body><div class="wrap">
   <div class="brand">Cocktail<span>Bot</span></div>
   <div class="sub">Getränkekarte</div>
+  <div class="tabs">{tabs}</div>
+  <input class="search" id="q" type="search" placeholder="Drink suchen…" autocomplete="off">
   {sections}
-</div></body></html>"""
+  <div id="empty">Keine Treffer.</div>
+</div>
+<script>
+(function(){{
+  var tabs=[].slice.call(document.querySelectorAll('.tab'));
+  var secs=[].slice.call(document.querySelectorAll('.sec'));
+  var q=document.getElementById('q');
+  var empty=document.getElementById('empty');
+  var cat=tabs.length?tabs[0].dataset.cat:'';
+  function apply(){{
+    var term=(q.value||'').trim().toLowerCase();
+    var any=false;
+    secs.forEach(function(sec){{
+      var vis=0;
+      [].forEach.call(sec.querySelectorAll('.item'),function(it){{
+        var okTxt=!term||(it.dataset.s||'').indexOf(term)>=0;
+        var okCat=term?true:(sec.dataset.cat===cat);   // bei Suche ueber alle Kategorien
+        var show=okTxt&&okCat;
+        it.style.display=show?'':'none';
+        if(show)vis++;
+      }});
+      sec.style.display=vis?'':'none';
+      if(vis)any=true;
+    }});
+    // Bei aktiver Suche keinen Reiter hervorheben.
+    tabs.forEach(function(t){{t.classList.toggle('active',!term&&t.dataset.cat===cat);}});
+    empty.style.display=any?'none':'block';
+  }}
+  tabs.forEach(function(t){{t.onclick=function(){{cat=t.dataset.cat;q.value='';apply();}};}});
+  q.addEventListener('input',apply);
+  apply();
+}})();
+</script>
+</body></html>"""
     return Response(html, mimetype="text/html")
 
 
