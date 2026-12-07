@@ -3,6 +3,21 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.20.0] – 2026-12-07
+### Geändert
+- **Mail-Config: eine einzige Quelle (`mail.env`).** Die App liest die
+  Mail-Einstellungen jetzt **live** direkt aus `/etc/cocktailbot/mail.env` und
+  das GUI **speichert auch wieder dorthin** (statt in `settings.json`). Dadurch:
+  SSH-Änderung an der Datei ist nach einem Seiten-Reload sofort im GUI sichtbar,
+  und was im GUI gespeichert wird, steht anschließend in der Datei. `settings.json`
+  hält keine Mail-Werte mehr (alte werden ignoriert). Neuer Endpunkt `/api/mail/save`.
+- Kommentare/Struktur der `mail.env` bleiben beim Speichern erhalten; Passwort wird
+  nur geändert, wenn im GUI eingegeben.
+### Hinweis
+- Damit das GUI schreiben darf, muss `mail.env` dem App-Benutzer gehören
+  (Installer macht das künftig automatisch; Bestand einmalig per
+  `sudo chown pi: /etc/cocktailbot/mail.env`).
+
 ## [1.19.0] – 2026-12-07
 ### Neu
 - **Additive Standard-Übernahme beim Menü-Update:** Neue ausgelieferte

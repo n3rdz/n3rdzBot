@@ -731,7 +731,12 @@ def api_pumps_save():
 def api_settings_save():
     data = request.get_json(silent=True) or {}
     settings = get_settings()
-    incoming = data.get("settings", {})
+    incoming = dict(data.get("settings", {}))
+    # Mail-Daten werden NICHT mehr in settings.json gehalten – einzige Quelle ist
+    # die mail.env (siehe /api/mail/save). Falls alte Clients sie mitschicken,
+    # hier ignorieren.
+    incoming.pop("mail", None)
+    incoming.pop("smtp_password", None)
     # Verschachtelte Bloecke eine Ebene tief mergen, damit ein Teil-Update
     # (z.B. nur prices.enabled) die uebrigen Schluessel nicht loescht.
     for key, val in incoming.items():
@@ -923,32 +928,103 @@ def _restore_backup_bytes(raw: bytes):
     wled_ctl.update(w.get("enabled", False), w.get("status", {}))
 
 
-def _effective_mail() -> dict:
-    """Mail-Konfiguration: App-Einstellungen haben Vorrang, sonst die Werte aus
-    /etc/cocktailbot/mail.env (MAIL_HOST, MAIL_PORT, ...). So kann alles vorab in
-    der mail.env stehen und trotzdem in der App geaendert werden."""
-    m = dict((storage.load("settings", {}) or {}).get("mail", {}) or {})
+# Einzige Quelle fuer die Mail-Konfiguration: diese Datei. Sie wird sowohl per
+# SSH als auch vom GUI gelesen UND geschrieben. Pfad per Umgebungsvariable
+# ueberschreibbar (z.B. fuer Tests).
+MAIL_ENV_PATH = os.environ.get("COCKTAILBOT_MAIL_ENV", "/etc/cocktailbot/mail.env")
+_MAIL_KEYS = ("MAIL_HOST", "MAIL_PORT", "MAIL_SECURITY", "MAIL_USER",
+              "MAIL_FROM", "MAIL_TO", "MAIL_PASSWORD")
 
-    def pick(key, env, default=""):
-        v = m.get(key)
-        return v if v not in (None, "") else os.environ.get(env, default)
 
+def _read_mail_env() -> dict:
+    """Liest die mail.env (KEY=VALUE, '#'-Kommentare) und liefert die MAIL_*-Werte.
+    Faellt auf die Prozess-Umgebung zurueck, falls die Datei fehlt/leer ist."""
+    vals = {}
     try:
-        port = int(pick("port", "MAIL_PORT", "587") or 587)
+        with open(MAIL_ENV_PATH, "r", encoding="utf-8") as fh:
+            for raw in fh:
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                k = k.strip()
+                if k in _MAIL_KEYS:
+                    vals[k] = v.strip().strip('"').strip("'")
+    except FileNotFoundError:
+        pass
+    except Exception:                                 # pragma: no cover
+        pass
+    # Fehlende Schluessel aus der Umgebung ergaenzen (Abwaertskompatibilitaet).
+    for k in _MAIL_KEYS:
+        if not vals.get(k):
+            env = os.environ.get(k)
+            if env:
+                vals[k] = env
+    return vals
+
+
+def _effective_mail() -> dict:
+    """Wirksame Mail-Konfiguration – ausschliesslich aus der mail.env (siehe oben)."""
+    v = _read_mail_env()
+    try:
+        port = int(v.get("MAIL_PORT") or 587)
     except (TypeError, ValueError):
         port = 587
     return {
-        "host": (pick("host", "MAIL_HOST") or "").strip(),
+        "host": (v.get("MAIL_HOST") or "").strip(),
         "port": port,
-        "security": (pick("security", "MAIL_SECURITY", "starttls") or "starttls").lower(),
-        "user": (pick("user", "MAIL_USER") or "").strip(),
-        "from": (pick("from", "MAIL_FROM") or "").strip(),
-        "to": (pick("to", "MAIL_TO") or "").strip(),
+        "security": (v.get("MAIL_SECURITY") or "starttls").lower(),
+        "user": (v.get("MAIL_USER") or "").strip(),
+        "from": (v.get("MAIL_FROM") or "").strip(),
+        "to": (v.get("MAIL_TO") or "").strip(),
     }
 
 
 def _mail_password() -> str:
-    return (storage.load("settings", {}) or {}).get("smtp_password") or os.environ.get("MAIL_PASSWORD", "")
+    return _read_mail_env().get("MAIL_PASSWORD", "")
+
+
+def _write_mail_env(updates: dict):
+    """Schreibt die angegebenen MAIL_*-Werte in die mail.env. Vorhandene Kommentare
+    und Zeilen bleiben erhalten; bekannte Schluessel werden an Ort und Stelle
+    ersetzt, fehlende angehaengt. Gibt (ok, fehler) zurueck."""
+    updates = {k: v for k, v in updates.items() if k in _MAIL_KEYS and v is not None}
+    if not updates:
+        return True, ""
+    try:
+        try:
+            with open(MAIL_ENV_PATH, "r", encoding="utf-8") as fh:
+                lines = fh.readlines()
+        except FileNotFoundError:
+            lines = []
+        seen = set()
+        for i, raw in enumerate(lines):
+            s = raw.lstrip()
+            if s.startswith("#") or "=" not in s:
+                continue
+            key = s.split("=", 1)[0].strip()
+            if key in updates:
+                lines[i] = f"{key}={updates[key]}\n"
+                seen.add(key)
+        for key, val in updates.items():
+            if key not in seen:
+                if lines and not lines[-1].endswith("\n"):
+                    lines[-1] += "\n"
+                lines.append(f"{key}={val}\n")
+        # An Ort und Stelle schreiben (Datei gehoert dem App-Benutzer, 0600).
+        with open(MAIL_ENV_PATH, "w", encoding="utf-8") as fh:
+            fh.writelines(lines)
+        try:
+            os.chmod(MAIL_ENV_PATH, 0o600)
+        except OSError:
+            pass
+        return True, ""
+    except PermissionError:
+        return False, (f"Keine Schreibrechte auf {MAIL_ENV_PATH}. Einmalig: "
+                       f"sudo chown {os.environ.get('USER','pi')}: {MAIL_ENV_PATH} "
+                       f"&& sudo chmod 600 {MAIL_ENV_PATH}")
+    except Exception as exc:                          # pragma: no cover
+        return False, str(exc)
 
 
 def _smtp_send(msg):
@@ -1082,6 +1158,31 @@ def api_backup_restore():
     except Exception as exc:
         return jsonify({"ok": False, "error": "Wiederherstellung fehlgeschlagen: %s" % exc}), 400
     return jsonify({"ok": True, "message": "Einstellungen wiederhergestellt."})
+
+
+@app.post("/api/mail/save")
+def api_mail_save():
+    """Speichert die Mail-Einstellungen direkt in die mail.env (einzige Quelle)."""
+    data = request.get_json(silent=True) or {}
+    if not _pw_ok(data.get("password", "")):
+        return jsonify({"ok": False, "error": "Falsches Passwort"}), 403
+    m = data.get("mail", {}) or {}
+    updates = {
+        "MAIL_HOST": (m.get("host") or "").strip(),
+        "MAIL_PORT": str(m.get("port") or 587),
+        "MAIL_SECURITY": (m.get("security") or "starttls").strip().lower(),
+        "MAIL_USER": (m.get("user") or "").strip(),
+        "MAIL_FROM": (m.get("from") or "").strip(),
+        "MAIL_TO": (m.get("to") or "").strip(),
+    }
+    pw = m.get("password")
+    if pw:                                            # nur aendern, wenn eingegeben
+        updates["MAIL_PASSWORD"] = pw
+    ok, err = _write_mail_env(updates)
+    if not ok:
+        return jsonify({"ok": False, "error": err}), 500
+    return jsonify({"ok": True, "mail": _effective_mail(),
+                    "smtp_password_set": bool(_mail_password())})
 
 
 @app.post("/api/backup/mail")

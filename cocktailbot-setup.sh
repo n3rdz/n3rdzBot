@@ -102,6 +102,11 @@ for secret in paypal.env mail.env; do
     umask 077
     sed 's/\r$//' "${SCRIPT_DIR}/${secret}" > "/etc/cocktailbot/${secret}"
     chmod 0600 "/etc/cocktailbot/${secret}"
+    # mail.env ist die einzige Quelle der Mail-Config und wird auch vom GUI
+    # geschrieben -> dem App-Benutzer gehoeren lassen. paypal.env bleibt root.
+    if [ "${secret}" = "mail.env" ]; then
+      chown "${SUDO_USER:-pi}:${SUDO_USER:-pi}" "/etc/cocktailbot/mail.env" 2>/dev/null || true
+    fi
     ok "Zugangsdaten uebernommen: /etc/cocktailbot/${secret}"
   fi
 done

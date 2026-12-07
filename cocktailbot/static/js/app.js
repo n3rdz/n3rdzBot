@@ -537,6 +537,7 @@ const CB = (() => {
     const m = s.mail || {};
     const sec = m.security || "starttls";
     const mp = el(`<div class="panel"><h3>Backup per Mail</h3>
+      <p class="muted" style="margin:.2em 0 .6em">Werte stammen aus <code>mail.env</code> und werden auch dorthin gespeichert (einzige Quelle). Änderungen per SSH erscheinen hier nach einem Neuladen der Seite.</p>
       <div class="grid2">
         <label class="field">SMTP-Server<input id="mHost" value="${m.host||""}" placeholder="z.B. smtp.all-inkl.com"></label>
         <label class="field">Port<input id="mPort" type="number" value="${m.port||587}" placeholder="587"></label>
@@ -554,18 +555,19 @@ const CB = (() => {
         <button class="btn primary" id="mSend">Backup jetzt per Mail senden</button>
       </div></div>`);
     mp.querySelector("#mSave").onclick = async () => {
-      const payload = {settings: {mail: {
+      const mail = {
         host: mp.querySelector("#mHost").value.trim(),
         port: +mp.querySelector("#mPort").value || 587,
         security: mp.querySelector("#mSec").value,
         user: mp.querySelector("#mUser").value.trim(),
         from: mp.querySelector("#mFrom").value.trim(),
         to: mp.querySelector("#mTo").value.trim(),
-      }}};
+      };
       const pwv = mp.querySelector("#mPw").value;
-      if (pwv !== "") payload.settings.smtp_password = pwv;  // nur ändern, wenn eingegeben
-      await post("/api/settings", payload);
-      toast("Mail-Einstellungen gespeichert"); load();
+      if (pwv !== "") mail.password = pwv;            // nur ändern, wenn eingegeben
+      const r = await post("/api/mail/save", {mail, password: pw()});
+      if (r.ok) { toast("In mail.env gespeichert"); load(); }
+      else toast(r.error || "Speichern fehlgeschlagen", true);
     };
     mp.querySelector("#mSend").onclick = async () => {
       const btn = mp.querySelector("#mSend"); btn.disabled = true;
