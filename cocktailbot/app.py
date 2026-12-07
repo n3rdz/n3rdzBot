@@ -312,7 +312,8 @@ def menu():
           width:min(620px,100%);max-height:88vh;overflow:auto;padding:0 20px 24px}}
   @media(min-width:640px){{.modal{{align-items:center}} .sheet{{border-radius:22px}}}}
   .sheet .grab{{width:46px;height:5px;background:#333c22;border-radius:3px;margin:10px auto 6px}}
-  .d-hero{{width:100%;height:190px;object-fit:cover;border-radius:16px;background:#1a1e12;margin:6px 0 12px}}
+  .d-hero{{display:block;width:100%;height:auto;max-height:46vh;object-fit:contain;
+           border-radius:16px;background:#0d0f0a;margin:6px 0 12px}}
   .d-name{{font-size:24px;font-weight:800;margin:4px 0}}
   .d-desc{{color:#9aa285;margin:0 0 12px}}
   .d-meta{{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}}

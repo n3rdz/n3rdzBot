@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.24.1] – 2026-12-07
+### Behoben
+- Popup-Bild der Getränkekarte wurde (v. a. am PC) stark beschnitten. Jetzt wird
+  das Bild vollständig gezeigt (`object-fit:contain`, max. 46 % Bildschirmhöhe)
+  statt fix 190 px zu croppen.
+
 ## [1.24.0] – 2026-12-07
 ### Neu
 - **Interaktive Getränkekarte:** Tippen auf einen Drink öffnet ein Popup mit
