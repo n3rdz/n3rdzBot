@@ -3,6 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.30.0] – 2026-12-07
+### Neu
+- **Bild-Upload direkt im Editor:** Im Zutaten- UND Rezept-Editor lässt sich jetzt
+  ein Bild (PNG/JPG/WEBP/GIF, max. 8 MB) direkt hochladen – der Dateiname wird
+  automatisch gesetzt und die Vorschau aktualisiert. Danach „Speichern". Alternativ
+  weiterhin Dateiname manuell eintragbar. Endpunkt `/api/upload/<ingredients|cocktails>`.
+
 ## [1.29.0] – 2026-12-07
 ### Neu
 - **OSC an ein Lichtpult (LED-Seite):** Zusätzlich zu WLED kann pro Status

@@ -10,6 +10,8 @@ Start (Pi 5):             python -m cocktailbot.app
 from __future__ import annotations
 
 import os
+import re
+import time
 import glob
 import json as _json
 import smtplib
@@ -974,6 +976,46 @@ def img_cocktail(name):
 @app.get("/img/ingredient/<path:name>")
 def img_ingredient(name):
     return _resolve_image("ingredients", name)
+
+
+_IMG_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+
+
+def _slugify(s: str) -> str:
+    s = (s or "").lower()
+    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"),
+                 ("é", "e"), ("è", "e"), ("ç", "c")):
+        s = s.replace(a, b)
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return s or ("img-" + str(int(time.time())))
+
+
+@app.post("/api/upload/<kind>")
+def api_upload_image(kind):
+    """Lädt ein Bild für eine Zutat/einen Cocktail hoch und liefert den Dateinamen.
+    kind: 'ingredients' oder 'cocktails'. Datei wird in static/images/<kind>/ abgelegt."""
+    if kind not in ("ingredients", "cocktails"):
+        return jsonify({"ok": False, "error": "Ungültiger Typ"}), 400
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify({"ok": False, "error": "Keine Datei erhalten."}), 400
+    ext = os.path.splitext(f.filename)[1].lower()
+    if ext not in _IMG_EXTS:
+        return jsonify({"ok": False, "error": "Nur PNG, JPG, WEBP oder GIF."}), 400
+    folder = os.path.join(_PKG_DIR, "static", "images", kind)
+    os.makedirs(folder, exist_ok=True)
+    stem = _slugify(request.form.get("name", "") or os.path.splitext(f.filename)[0])
+    # andere Endungen mit gleichem Stamm entfernen, damit der Resolver eindeutig ist
+    for e in _IMG_EXTS:
+        old = os.path.join(folder, stem + e)
+        if os.path.isfile(old):
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+    name = stem + ext
+    f.save(os.path.join(folder, name))
+    return jsonify({"ok": True, "image": name})
 
 
 # --- Marke: Name + optionales Logo im Header ----------------------------

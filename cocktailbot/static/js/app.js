@@ -734,9 +734,13 @@ const CB = (() => {
         <input id="eiCap" type="number" value="${i.capacity_ml || 1000}"></label>
       <label class="field">Preis pro Liter (€, optional - für Kostenstatistik)
         <input id="eiPrice" type="number" step="0.01" value="${i.price_per_liter || 0}"></label>
-      <label class="field">Bild-Dateiname (in static/images/ingredients/)
-        <input id="eiImg" value="${i.image || ""}" placeholder="z.B. vodka.jpg"></label>
-      <div class="ei-preview"><img id="eiImgPrev" alt="Vorschau"><span id="eiImgHint">Keine Vorschau – Dateiname eintragen (Datei in static/images/ingredients/).</span></div>
+      <label class="field">Bild
+        <input id="eiImg" value="${i.image || ""}" placeholder="Dateiname oder hochladen"></label>
+      <div class="btn-row" style="margin:4px 0 2px">
+        <input type="file" id="eiFile" accept="image/png,image/jpeg,image/webp,image/gif" style="flex:1;min-width:0">
+        <button class="btn" id="eiUp">Bild hochladen</button>
+      </div>
+      <div class="ei-preview"><img id="eiImgPrev" alt="Vorschau"><span id="eiImgHint">Bild hochladen oder Dateinamen eintragen.</span></div>
       <label class="field"><span><input type="checkbox" id="eiAuto" ${i.automatic !== false ? "checked" : ""}>
         Standardmäßig per Pumpe dosierbar (nicht für Eis/Deko)</span></label>
       <div class="btn-row">
@@ -763,6 +767,17 @@ const CB = (() => {
     eiPrev.onerror = () => { eiPrev.style.display = "none"; eiHint.textContent = "Bild nicht gefunden – liegt die Datei in static/images/ingredients/?"; eiHint.style.display = "block"; };
     eiInp.addEventListener("input", eiUpdate);
     eiUpdate();
+    node.querySelector("#eiUp").onclick = async () => {
+      const f = node.querySelector("#eiFile").files[0];
+      if (!f) return toast("Bitte zuerst eine Datei wählen", true);
+      if (f.size > 8 * 1024 * 1024) return toast("Datei zu groß (max. 8 MB)", true);
+      const fd = new FormData(); fd.append("file", f);
+      fd.append("name", node.querySelector("#eiName").value.trim() || "zutat");
+      const r = await fetch("/api/upload/ingredients", {method: "POST", body: fd})
+        .then(x => x.json()).catch(() => ({ok: false}));
+      if (r.ok) { eiInp.value = r.image; eiPrev.src = "/img/ingredient/" + encodeURIComponent(r.image) + "?t=" + Date.now(); eiPrev.style.display = "block"; eiHint.style.display = "none"; toast("Bild hochgeladen – jetzt Speichern"); }
+      else toast(r.error || "Upload fehlgeschlagen", true);
+    };
     node.querySelector("#eiCancel").onclick = closeEditor;
     node.querySelector("#eiSave").onclick = async () => {
       const name = node.querySelector("#eiName").value.trim();
@@ -821,8 +836,12 @@ const CB = (() => {
         ${cats.map(([v, t]) => `<option value="${v}" ${r.category === v ? "selected" : ""}>${t}</option>`).join("")}
       </select></label>
       <label class="field">Beschreibung<input id="erDesc" value="${(r.description || "").replace(/"/g, "&quot;")}"></label>
-      <label class="field">Bild-Dateiname (optional)<input id="erImg" value="${r.image || ""}" placeholder="mojito.jpg"></label>
-      <div class="er-preview"><img id="erImgPrev" alt="Vorschau"><span id="erImgHint">Keine Vorschau – Dateiname eintragen (Datei muss in static/images/cocktails/ liegen).</span></div>
+      <label class="field">Bild (optional)<input id="erImg" value="${r.image || ""}" placeholder="Dateiname oder hochladen"></label>
+      <div class="btn-row" style="margin:4px 0 2px">
+        <input type="file" id="erFile" accept="image/png,image/jpeg,image/webp,image/gif" style="flex:1;min-width:0">
+        <button class="btn" id="erUp">Bild hochladen</button>
+      </div>
+      <div class="er-preview"><img id="erImgPrev" alt="Vorschau"><span id="erImgHint">Bild hochladen oder Dateinamen eintragen.</span></div>
       <h3 style="margin:16px 0 6px">Zutaten</h3>
       <div id="erParts"></div>
       <button class="btn ghost" id="erAdd" style="margin-top:8px">+ Zutat hinzufügen</button>
@@ -868,6 +887,17 @@ const CB = (() => {
     imgPrev.onerror = () => { imgPrev.style.display = "none"; imgHint.textContent = "Bild nicht gefunden – liegt die Datei in static/images/cocktails/?"; imgHint.style.display = ""; };
     imgInp.addEventListener("input", updatePrev);
     updatePrev();
+    node.querySelector("#erUp").onclick = async () => {
+      const f = node.querySelector("#erFile").files[0];
+      if (!f) return toast("Bitte zuerst eine Datei wählen", true);
+      if (f.size > 8 * 1024 * 1024) return toast("Datei zu groß (max. 8 MB)", true);
+      const fd = new FormData(); fd.append("file", f);
+      fd.append("name", node.querySelector("#erName").value.trim() || "cocktail");
+      const r2 = await fetch("/api/upload/cocktails", {method: "POST", body: fd})
+        .then(x => x.json()).catch(() => ({ok: false}));
+      if (r2.ok) { imgInp.value = r2.image; imgPrev.src = "/img/cocktail/" + encodeURIComponent(r2.image) + "?t=" + Date.now(); imgPrev.style.display = "block"; imgHint.style.display = "none"; toast("Bild hochgeladen – jetzt Speichern"); }
+      else toast(r2.error || "Upload fehlgeschlagen", true);
+    };
     node.querySelector("#erCancel").onclick = closeEditor;
     node.querySelector("#erSave").onclick = async () => {
       const name = node.querySelector("#erName").value.trim();
