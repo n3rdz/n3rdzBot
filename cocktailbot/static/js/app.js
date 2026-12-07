@@ -1415,14 +1415,37 @@ const CB = (() => {
 
     const sel = p.querySelector("#pgSel");
     const choose = new Set();
-    sortRecipes(state.recipes.filter(r => !r.hidden)).forEach(r => {
+    const rowRefs = [];                                 // {r, cb}
+    const recs = sortRecipes(state.recipes.filter(r => !r.hidden));
+    recs.forEach(r => {
       const row = el(`<label class="mini" style="display:flex;gap:8px;padding:4px 0">
         <input type="checkbox" ${r.available ? "checked" : ""} data-id="${r.id}"> ${r.name}${r.available ? "" : " (aus)"}</label>`);
       if (r.available) choose.add(r.id);
       const cb = row.querySelector("input");
       cb.onchange = () => cb.checked ? choose.add(r.id) : choose.delete(r.id);
       sel.appendChild(row);
+      rowRefs.push({r, cb});
     });
+    // Schnellauswahl nach Kategorie
+    const hasShots = recs.some(r => (r.category || "cocktails") === "shots");
+    const setSel = (pred) => rowRefs.forEach(({r, cb}) => {
+      const on = pred(r); cb.checked = on; on ? choose.add(r.id) : choose.delete(r.id);
+    });
+    const qbar = el(`<div class="btn-row" style="flex-wrap:wrap;gap:6px;margin:0 0 6px">
+      <button class="btn" data-sel="all" style="padding:6px 12px;font-size:13px">Alle</button>
+      <button class="btn" data-sel="cocktails" style="padding:6px 12px;font-size:13px">Cocktails</button>
+      <button class="btn" data-sel="alkoholfrei" style="padding:6px 12px;font-size:13px">Alkoholfrei</button>
+      ${hasShots ? `<button class="btn" data-sel="shots" style="padding:6px 12px;font-size:13px">Shots</button>` : ""}
+      <button class="btn" data-sel="none" style="padding:6px 12px;font-size:13px">Keine</button>
+    </div>`);
+    const preds = {
+      all: () => true, none: () => false,
+      cocktails: r => (r.category || "cocktails") === "cocktails",
+      alkoholfrei: r => (r.category || "cocktails") === "alkoholfrei",
+      shots: r => (r.category || "cocktails") === "shots",
+    };
+    qbar.querySelectorAll("button").forEach(b => b.onclick = () => setSel(preds[b.dataset.sel]));
+    sel.parentNode.insertBefore(qbar, sel);
 
     p.querySelector("#pgCalc").onclick = () => {
       const guests = +p.querySelector("#pgGuests").value || 0;
