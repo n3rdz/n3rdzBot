@@ -595,14 +595,26 @@ const CB = (() => {
       await post("/api/settings", {settings: {hide_unavailable: !hideOn}});
       toast(!hideOn ? "Nicht zapfbare Cocktails ausgeblendet" : "Alle Cocktails sichtbar"); load();
     };
-    const fillAll = el('<button class="btn primary">Alle auffüllen</button>');
+    const setAll = el('<button class="btn primary">Alle Füllstände setzen</button>');
+    setAll.onclick = async () => {
+      const items = state.ingredients.filter(i => i.automatic);
+      let n = 0;
+      await Promise.all(items.map(i => {
+        const inp = document.getElementById("lvl" + i.id);
+        if (!inp) return null;
+        n++;
+        return post("/api/levels", {ingredient_id: i.id, level_ml: +inp.value});
+      }).filter(Boolean));
+      toast(`${n} Füllstände gesetzt`); load();
+    };
+    const fillAll = el('<button class="btn">Alle auffüllen</button>');
     fillAll.onclick = async () => {
       if (!confirm("Alle Flaschen auf voll setzen?")) return;
       const r = await post("/api/levels/fill_all");
       toast(`${r.filled || 0} Zutaten aufgefüllt`); load();
     };
     const btns = el('<div class="row" style="margin:0"></div>');
-    btns.append(hideBtn, fillAll);
+    btns.append(hideBtn, setAll, fillAll);
     head.appendChild(btns); p.appendChild(head);
     const tbl = el('<table><tr><th></th><th>Zutat</th><th>Stand</th><th></th><th></th></tr></table>');
     state.ingredients.filter(i => i.automatic).forEach(i => {

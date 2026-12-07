@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.26.0] – 2026-12-07
+### Neu
+- **Füllstände: Button „Alle Füllstände setzen".** Übernimmt in einem Rutsch die
+  aktuell in den Feldern eingegebenen Werte für alle Zutaten – kein einzelnes
+  „Setzen" mehr nötig. „Alle auffüllen" (auf voll) bleibt daneben erhalten.
+
 ## [1.25.1] – 2026-12-07
 ### Geändert
 - Sortier-Option „Eigene Reihenfolge (wie im Original)" → nur noch
