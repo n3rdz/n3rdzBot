@@ -3,12 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
-## [1.31.0] – 2026-12-08
+## [1.31.1] – 2026-12-08
 ### Neu
-- **Partyplaner: Schnellauswahl nach Kategorie.** Über der Getränke-Auswahl für
-  die Einkaufsliste gibt es jetzt Buttons **Alle / Cocktails / Alkoholfrei /
-  Shots / Keine** – ein Klick wählt die ganze Kategorie aus, dann direkt die
-  Einkaufsliste berechnen. (Shots-Button nur, wenn Shots vorhanden sind.)
+- **Partyplaner: Schnellauswahl nach Kategorie** (Alle / Cocktails / Alkoholfrei /
+  Shots / Keine) über der Getränke-Auswahl – ein Klick wählt die ganze Kategorie,
+  dann direkt die Einkaufsliste berechnen. Der **aktive Button wird in der
+  Akzentfarbe (grün)** hervorgehoben; ein manueller Haken hebt die Markierung auf.
+  (Shots-Button nur, wenn Shots vorhanden sind.)
 
 ## [1.30.2] – 2026-12-07
 ### Behoben
