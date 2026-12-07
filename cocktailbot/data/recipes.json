@@ -2269,5 +2269,132 @@
     "instructions": [],
     "base_volume_ml": 0,
     "sort_order": 52
+  },
+  {
+    "id": 54,
+    "name": "Blue Lagoon",
+    "category": "alkoholfrei",
+    "description": "Spritziger blauer Mocktail mit Blue Curaçao, Limette und Sprudel",
+    "image": "blue-lagoon.jpg",
+    "ingredients": [
+      {
+        "ingredient_id": 8,
+        "amount_ml": 20,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      },
+      {
+        "ingredient_id": 12,
+        "amount_ml": 20,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      },
+      {
+        "ingredient_id": 19,
+        "amount_ml": 160,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      },
+      {
+        "ingredient_id": 23,
+        "amount_ml": 0,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      }
+    ],
+    "instructions": [],
+    "base_volume_ml": 200,
+    "sort_order": 53
+  },
+  {
+    "id": 55,
+    "name": "Blue Hawaii",
+    "category": "alkoholfrei",
+    "description": "Cremig-tropischer Mocktail mit Blue Curaçao, Ananas und Kokos",
+    "image": "blue-hawaii.jpg",
+    "ingredients": [
+      {
+        "ingredient_id": 8,
+        "amount_ml": 20,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      },
+      {
+        "ingredient_id": 9,
+        "amount_ml": 80,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      },
+      {
+        "ingredient_id": 21,
+        "amount_ml": 30,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      },
+      {
+        "ingredient_id": 19,
+        "amount_ml": 70,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      },
+      {
+        "ingredient_id": 23,
+        "amount_ml": 0,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      }
+    ],
+    "instructions": [],
+    "base_volume_ml": 200,
+    "sort_order": 54
+  },
+  {
+    "id": 56,
+    "name": "Deep Blue",
+    "category": "alkoholfrei",
+    "description": "Herb-frischer blauer Mocktail mit Blue Curaçao, Limette und Tonic",
+    "image": "deep-blue.jpg",
+    "ingredients": [
+      {
+        "ingredient_id": 8,
+        "amount_ml": 25,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      },
+      {
+        "ingredient_id": 12,
+        "amount_ml": 15,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      },
+      {
+        "ingredient_id": 18,
+        "amount_ml": 160,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      },
+      {
+        "ingredient_id": 23,
+        "amount_ml": 0,
+        "manual": false,
+        "delayed": false,
+        "instruction": ""
+      }
+    ],
+    "instructions": [],
+    "base_volume_ml": 200,
+    "sort_order": 55
   }
 ]
