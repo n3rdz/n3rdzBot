@@ -223,6 +223,9 @@ def menu():
     settings = get_settings()
     prices_on = bool((settings.get("prices", {}) or {}).get("enabled"))
     default_size = settings.get("default_size_ml", 300)
+    # Gleiche Einstellung wie auf der Füllstand-/Übersichtsseite: ist sie aktiv,
+    # verschwinden aktuell nicht verfügbare Drinks auch auf der Gästekarte.
+    hide_unavailable = bool(settings.get("hide_unavailable"))
     cats = [("cocktails", "Cocktails"), ("alkoholfrei", "Alkoholfreie Cocktails"),
             ("shots", "Shots")]
     import html as _html
@@ -235,7 +238,8 @@ def menu():
     first = True
     for ckey, clabel in cats:
         items = [r for r in recipes if (r.get("category") or "cocktails") == ckey
-                 and not r.get("hidden")]
+                 and not r.get("hidden")
+                 and (r.get("available") or not hide_unavailable)]
         if not items:
             continue
         tabs += f"<button class='tab{' active' if first else ''}' data-cat='{ckey}'>{clabel}</button>"

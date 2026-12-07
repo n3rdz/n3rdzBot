@@ -3,6 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.25.0] – 2026-12-07
+### Geändert
+- **Gästekarte folgt „nicht zapfbare ausblenden":** Ist die Option auf der
+  Füllstand-/Übersichtsseite aktiv (`hide_unavailable`), werden aktuell nicht
+  verfügbare Drinks jetzt auch auf der Gäste-Getränkekarte (`/menu`) ausgeblendet
+  statt nur als „(zzt. aus)" markiert.
+
 ## [1.24.1] – 2026-12-07
 ### Behoben
 - Popup-Bild der Getränkekarte wurde (v. a. am PC) stark beschnitten. Jetzt wird
