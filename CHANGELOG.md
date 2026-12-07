@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.28.1] – 2026-12-07
+### Geändert
+- Gästekarte: Reiter „Alkoholfreie Cocktails" → **„Alkoholfrei"** (einheitlich mit
+  dem App-Header). Der **Shots-Reiter** erscheint dort weiterhin automatisch,
+  sobald Shots vorhanden sind.
+
 ## [1.28.0] – 2026-12-07
 ### Geändert
 - **Shots-Reiter im Header** wird ausgeblendet, wenn keine anzeigbaren Shots

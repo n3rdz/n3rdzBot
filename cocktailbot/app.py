@@ -226,7 +226,7 @@ def menu():
     # Gleiche Einstellung wie auf der Füllstand-/Übersichtsseite: ist sie aktiv,
     # verschwinden aktuell nicht verfügbare Drinks auch auf der Gästekarte.
     hide_unavailable = bool(settings.get("hide_unavailable"))
-    cats = [("cocktails", "Cocktails"), ("alkoholfrei", "Alkoholfreie Cocktails"),
+    cats = [("cocktails", "Cocktails"), ("alkoholfrei", "Alkoholfrei"),
             ("shots", "Shots")]
     import html as _html
     import json as _json
