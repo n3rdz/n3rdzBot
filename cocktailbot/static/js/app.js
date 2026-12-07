@@ -65,6 +65,17 @@ const CB = (() => {
     $("#mockBadge").className = "status-dot" + (state.mock ? " mock" : "");
     $("#mockBadge").title = state.mock ? "Mock-Modus (keine echten Pumpen)" : "Hardware aktiv";
     if ($("#appVer")) $("#appVer").textContent = state.version ? "v" + state.version : "";
+    // Header-Marke: Logo (falls hochgeladen) sonst Name (Default n3rdz CocktailBot).
+    const brandEl = $("#brand");
+    if (brandEl) {
+      if (state.settings.brand_logo) {
+        brandEl.innerHTML = `<img class="brandlogo" src="/img/brand?t=${Date.now()}" alt="Logo">`;
+      } else {
+        const nm = (state.settings.brand_name || "n3rdz CocktailBot")
+          .replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+        brandEl.innerHTML = nm.replace(/Bot\b/, '<span>Bot</span>');
+      }
+    }
     render();
     // Falls gerade etwas läuft -> Fortschritt zeigen
     if (state.status && state.status.state === "running") startPolling();
@@ -1082,6 +1093,20 @@ const CB = (() => {
     const w = el('<div></div>'); w.appendChild(backTile());
     const s = state.settings;
     const p = el(`<div class="panel"><h3>Allgemein</h3>
+      <h3 style="margin:2px 0 4px;font-size:16px">Marke / Header</h3>
+      <label class="field">Name im Header (max. 24 Zeichen)
+        <input id="gBrand" maxlength="24" value="${(s.brand_name||"n3rdz CocktailBot").replace(/"/g,"&quot;")}" placeholder="n3rdz CocktailBot"></label>
+      <div class="field"><span>Logo statt Name (PNG mit Transparenz oder JPG; empfohlen Höhe ~96 px, max. 2 MB)</span>
+        <div id="gLogoPrev" style="display:flex;align-items:center;gap:10px;margin:6px 0">
+          ${s.brand_logo?`<img src="/img/brand?t=${Date.now()}" style="height:40px;max-width:200px;background:#0d0f0a;border-radius:8px;padding:2px">`:`<span style="color:var(--muted)">Kein Logo – es wird der Name angezeigt.</span>`}
+        </div>
+        <input type="file" id="gLogo" accept="image/png,image/jpeg,image/webp">
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn" id="gLogoUp">Logo hochladen</button>
+          <button class="btn danger" id="gLogoDel" ${s.brand_logo?"":"hidden"}>Logo entfernen</button>
+        </div>
+      </div>
+      <h3 style="margin:14px 0 4px;font-size:16px">Anzeige</h3>
       <label class="field">Größen (ml, kommagetrennt)
         <input id="gSizes" value="${(s.sizes_ml || []).join(", ")}"></label>
       <label class="field">Standardgröße (ml)<input id="gDef" type="number" value="${s.default_size_ml || 300}"></label>
@@ -1111,9 +1136,24 @@ const CB = (() => {
       await post("/api/settings", {settings: {settings_password: ""}});
       toast("Sperre deaktiviert"); load(); goSettings("general");
     };
+    p.querySelector("#gLogoUp").onclick = async () => {
+      const f = p.querySelector("#gLogo").files[0];
+      if (!f) return toast("Bitte zuerst eine Datei wählen", true);
+      if (f.size > 2 * 1024 * 1024) return toast("Datei zu groß (max. 2 MB)", true);
+      const fd = new FormData(); fd.append("logo", f);
+      const r = await fetch("/api/brand/logo", {method: "POST", body: fd})
+        .then(x => x.json()).catch(() => ({ok: false}));
+      if (r.ok) { toast("Logo gespeichert"); load(); goSettings("general"); }
+      else toast(r.error || "Upload fehlgeschlagen", true);
+    };
+    p.querySelector("#gLogoDel").onclick = async () => {
+      await post("/api/brand/logo/delete");
+      toast("Logo entfernt"); load(); goSettings("general");
+    };
     p.querySelector("#gSave").onclick = async () => {
       const sizes = $("#gSizes").value.split(",").map(x => +x.trim()).filter(Boolean);
       await post("/api/settings", {settings: {
+        brand_name: $("#gBrand").value.trim().slice(0, 24),
         sizes_ml: sizes, default_size_ml: +$("#gDef").value,
         strength_enabled: $("#gStr").checked,
         recipe_sort_mode: $("#gSort").value}});

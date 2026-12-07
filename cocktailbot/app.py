@@ -891,6 +891,9 @@ def api_settings_save():
     # hier ignorieren.
     incoming.pop("mail", None)
     incoming.pop("smtp_password", None)
+    # Marken-Name serverseitig trimmen/begrenzen.
+    if "brand_name" in incoming:
+        incoming["brand_name"] = str(incoming.get("brand_name") or "").strip()[:BRAND_NAME_MAXLEN]
     # Verschachtelte Bloecke eine Ebene tief mergen, damit ein Teil-Update
     # (z.B. nur prices.enabled) die uebrigen Schluessel nicht loescht.
     for key, val in incoming.items():
@@ -946,6 +949,62 @@ def img_cocktail(name):
 @app.get("/img/ingredient/<path:name>")
 def img_ingredient(name):
     return _resolve_image("ingredients", name)
+
+
+# --- Marke: Name + optionales Logo im Header ----------------------------
+BRAND_DEFAULT_NAME = "n3rdz CocktailBot"
+BRAND_NAME_MAXLEN = 24
+_BRAND_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+@app.get("/img/brand")
+def img_brand():
+    """Liefert das hochgeladene Header-Logo (liegt im data/-Ordner)."""
+    name = os.path.basename((get_settings().get("brand_logo") or "").strip())
+    if name:
+        p = os.path.join(storage.DATA_DIR, name)
+        if os.path.isfile(p):
+            return send_file(p)
+    abort(404)
+
+
+@app.post("/api/brand/logo")
+def api_brand_logo():
+    """Lädt ein Logo (PNG/JPG/WEBP) hoch und merkt es sich in den Einstellungen."""
+    f = request.files.get("logo")
+    if not f or not f.filename:
+        return jsonify({"ok": False, "error": "Keine Datei erhalten."}), 400
+    ext = os.path.splitext(f.filename)[1].lower()
+    if ext not in _BRAND_EXTS:
+        return jsonify({"ok": False, "error": "Nur PNG, JPG oder WEBP."}), 400
+    for e in _BRAND_EXTS:                              # alte Logos entfernen
+        old = os.path.join(storage.DATA_DIR, "brand_logo" + e)
+        if os.path.isfile(old):
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+    name = "brand_logo" + ext
+    os.makedirs(storage.DATA_DIR, exist_ok=True)
+    f.save(os.path.join(storage.DATA_DIR, name))
+    s = get_settings(); s["brand_logo"] = name; storage.save("settings", s)
+    return jsonify({"ok": True, "logo": name})
+
+
+@app.post("/api/brand/logo/delete")
+def api_brand_logo_delete():
+    """Entfernt das Header-Logo wieder (dann wird der Name angezeigt)."""
+    s = get_settings()
+    name = os.path.basename(s.get("brand_logo") or "")
+    if name:
+        p = os.path.join(storage.DATA_DIR, name)
+        if os.path.isfile(p):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+    s["brand_logo"] = ""; storage.save("settings", s)
+    return jsonify({"ok": True})
 
 
 # --- Software-Update ueber das Menue ------------------------------------

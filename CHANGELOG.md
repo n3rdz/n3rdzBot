@@ -3,6 +3,15 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.27.0] – 2026-12-07
+### Neu
+- **Header-Marke konfigurierbar (Allgemein):** Standardname ist jetzt
+  **„n3rdz CocktailBot"**. Unter Einstellungen → Allgemein lässt sich der
+  **Name im Header ändern** (max. 24 Zeichen) oder ein **eigenes Logo hochladen**
+  (PNG mit Transparenz / JPG / WEBP, empfohlen Höhe ~96 px, max. 2 MB), das den
+  Namen ersetzt. Logo entfernen → wieder Name. Liegt im data/-Ordner (bleibt bei
+  Updates erhalten).
+
 ## [1.26.0] – 2026-12-07
 ### Neu
 - **Füllstände: Button „Alle Füllstände setzen".** Übernimmt in einem Rutsch die
