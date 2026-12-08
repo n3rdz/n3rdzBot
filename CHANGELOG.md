@@ -3,6 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.33.0] – 2026-12-08
+### Geändert
+- **Stärkeregler bei Shots komplett ausgeblendet** (ein Shot ist eine feste Menge).
+- **Bei aktivem Bezahlmodell kann die Stärke nur noch nach unten** (max. 100 %,
+  Vorauswahlen 25/50/100 %). So bekommt niemand einen stärkeren/größeren Drink als
+  bezahlt. Ohne aktives Bezahlmodell bleibt der Bereich bis 150 %.
+
 ## [1.32.0] – 2026-12-08
 ### Neu
 - **Rezept-Editor: Live-cl-Anzeige neben jedem ml-Feld** (z. B. „= 4 cl" bei 40 ml).

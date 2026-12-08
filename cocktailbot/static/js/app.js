@@ -155,16 +155,19 @@ const CB = (() => {
     detailStrength = 1.0;
     const sheet = $("#detailSheet");
     const alcoholic = r.abv > 0;
-    const strengthRow = (alcoholic && state.settings.strength_enabled) ? `
+    const isShot = (r.category || "cocktails") === "shots";
+    // Bei aktivem Bezahlmodell darf die Stärke nur nach unten (max. 100 %),
+    // damit niemand einen stärkeren/größeren Drink bekommt als bezahlt.
+    const payOn = !!(state.settings.prices && state.settings.prices.enabled);
+    const strMax = payOn ? 100 : 150;
+    const strSteps = payOn ? [25, 50, 100] : [25, 50, 100, 125, 150];
+    const strengthRow = (alcoholic && state.settings.strength_enabled && !isShot) ? `
       <div class="row" style="flex-direction:column;align-items:stretch">
         <label>Stärke: <span class="strength-val" id="strVal">100%</span></label>
-        <input type="range" min="25" max="150" step="1" value="100" id="strRange" list="strTicks">
-        <datalist id="strTicks">
-          <option value="25"></option><option value="50"></option><option value="100"></option>
-          <option value="125"></option><option value="150"></option>
-        </datalist>
+        <input type="range" min="25" max="${strMax}" step="1" value="100" id="strRange" list="strTicks">
+        <datalist id="strTicks">${strSteps.map(v => `<option value="${v}"></option>`).join("")}</datalist>
         <div class="row" id="strPresets" style="margin-top:6px">
-          ${[25,50,100,125,150].map(v => `<button class="chip" style="padding:8px 14px" data-str="${v}">${v}%</button>`).join("")}
+          ${strSteps.map(v => `<button class="chip" style="padding:8px 14px" data-str="${v}">${v}%</button>`).join("")}
         </div>
       </div>` : "";
     sheet.innerHTML = `
