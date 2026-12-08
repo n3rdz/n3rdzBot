@@ -3,6 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.38.0] – 2026-12-08
+### Geändert
+- **„Nur ausgewählte Drinks anbieten" verschoben:** Der Schalter sitzt jetzt oben
+  bei der Partykarte direkt unter „Preise auf der Gästekarte anzeigen" und schaltet
+  sofort (keine Checkbox mehr unten). Die Drink-Auswahl bleibt unter „Angebot &
+  Einkaufsliste"; „Angebot speichern" sichert weiterhin die Auswahl.
+
 ## [1.37.0] – 2026-12-08
 ### Geändert
 - **Kopfzeilen-Reiter folgen dem Partyplaner-Angebot:** Sind nur ausgewählte Drinks

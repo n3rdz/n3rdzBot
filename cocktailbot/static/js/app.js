@@ -1408,11 +1408,18 @@ const CB = (() => {
         <button class="btn primary" id="openMenu">Getränkekarte öffnen</button>
       </div>
       <label class="field" style="margin-top:10px"><span><input type="checkbox" id="pMenuPrices" ${((state.settings.prices||{}).show_menu ?? (state.settings.prices||{}).enabled)?"checked":""}> Preise auf der Gästekarte anzeigen</span></label>
+      <label class="field"><span><input type="checkbox" id="pgOfferEn" ${(state.settings.offer||{}).enabled?"checked":""}> Nur ausgewählte Drinks anbieten (Kiosk & Gästekarte)</span></label>
+      <p style="color:var(--muted);font-size:12px;margin:2px 0 0">Welche Drinks angeboten werden, wählst du unten unter <b>„Angebot & Einkaufsliste"</b>.</p>
       <div id="menuQr" style="text-align:center;margin-top:12px"></div></div>`);
     menu.querySelector("#openMenu").onclick = () => window.open("/menu", "_blank");
     menu.querySelector("#pMenuPrices").onchange = async (e) => {
       await post("/api/settings", {settings: {prices: {show_menu: e.target.checked}}});
       toast(e.target.checked ? "Preise auf der Karte sichtbar" : "Preise auf der Karte aus");
+    };
+    menu.querySelector("#pgOfferEn").onchange = async (e) => {
+      await post("/api/settings", {settings: {offer: {enabled: e.target.checked}}});
+      toast(e.target.checked ? "Nur ausgewählte Drinks werden angeboten" : "Es werden alle Drinks angeboten");
+      load();
     };
     if (state.qr && state.menu_url) {
       menu.querySelector("#menuQr").innerHTML =
@@ -1435,7 +1442,6 @@ const CB = (() => {
       </div>
       <p style="color:var(--muted);font-size:13px;margin-top:4px">Drinks auswählen, die du anbietest. Dieselbe Auswahl gilt für die Einkaufsliste – du kaufst also nur, was du auch anbietest.</p>
       <div id="pgSel" style="max-height:380px;overflow:auto;margin:8px 0"></div>
-      <label class="field"><span><input type="checkbox" id="pgOfferEn" ${(state.settings.offer||{}).enabled?"checked":""}> Nur ausgewählte Drinks anbieten (Kiosk & Gästekarte)</span></label>
       <div class="btn-row">
         <button class="btn" id="pgOfferSave">Angebot speichern</button>
         <button class="btn primary" style="flex:1" id="pgCalc">Einkaufsliste berechnen</button>
@@ -1491,9 +1497,9 @@ const CB = (() => {
     refreshBtns();
 
     p.querySelector("#pgOfferSave").onclick = async () => {
-      const en = p.querySelector("#pgOfferEn").checked;
-      await post("/api/settings", {settings: {offer: {enabled: en, ids: [...choose]}}});
-      toast(en ? `Angebot gespeichert – nur ${choose.size} Drinks` : "Angebot aus – es werden alle Drinks angeboten");
+      const en = !!(menu.querySelector("#pgOfferEn") || {}).checked;
+      await post("/api/settings", {settings: {offer: {ids: [...choose]}}});
+      toast(en ? `Angebot gespeichert – nur ${choose.size} Drinks` : `Auswahl gespeichert (${choose.size}) – aktiviere oben „Nur ausgewählte Drinks anbieten"`);
       load();
     };
 
