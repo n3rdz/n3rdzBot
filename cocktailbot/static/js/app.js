@@ -1558,30 +1558,44 @@ const CB = (() => {
       const chosen = state.recipes.filter(r => choose.has(r.id));
       if (!totalDrinks || !chosen.length) { toast("Gäste/Getränke/Auswahl prüfen", true); return; }
       const perCocktail = totalDrinks / chosen.length;
-      // Bedarf je Zutat (ml) aufsummieren
-      const need = {};  // ingredient_id -> ml
+      // Bedarf je Zutat aufsummieren – ml (skaliert mit Größe), Stück/g bleiben fix
+      const need = {};  // ingredient_id -> Menge in der Einheit der Zutat
       chosen.forEach(r => {
-        const base = (r.base_volume_ml || r.ingredients.reduce((a, i) => a + i.amount_ml, 0)) || 1;
-        const f = size / base;
+        const liquidBase = (r.base_volume_ml
+          || r.ingredients.reduce((a, i) => a + (isCountedId(i.ingredient_id) ? 0 : i.amount_ml), 0)) || 1;
+        const f = size / liquidBase;
         r.ingredients.forEach(i => {
-          need[i.ingredient_id] = (need[i.ingredient_id] || 0) + i.amount_ml * f * perCocktail;
+          const q = isCountedId(i.ingredient_id)
+            ? i.amount_ml * perCocktail            // Stück/g skalieren nicht mit der Größe
+            : i.amount_ml * f * perCocktail;
+          need[i.ingredient_id] = (need[i.ingredient_id] || 0) + q;
         });
       });
-      const rows = Object.entries(need).map(([iid, ml]) => {
-        const ing = state.ingredients.find(x => x.id === +iid) || {name: "#" + iid, level_ml: 0, capacity_ml: 1000};
-        const stock = ing.level_ml || 0;
-        const buy = Math.max(0, ml - stock);
-        const cap = ing.capacity_ml || 1000;
-        const bottles = buy > 0 ? Math.ceil(buy / cap) : 0;
-        return {name: ing.name, need: ml, stock, buy, bottles, cap};
+      const rows = Object.entries(need).map(([iid, qty]) => {
+        const ing = ingById(+iid) || {name: "#" + iid, level_ml: 0, capacity_ml: 1000};
+        const u = unitOf(ing);
+        const stock = +ing.level_ml || 0;
+        const buy = Math.max(0, qty - stock);
+        const cap = +ing.capacity_ml || (u === "ml" ? 1000 : 0);
+        const bottles = (u === "ml" && buy > 0 && cap > 0) ? Math.ceil(buy / cap) : 0;
+        return {name: ing.name, unit: u, need: qty, stock, buy, bottles, cap};
       }).sort((a, b) => b.buy - a.buy);
       const fmtL = (ml) => ml < 1000 ? Math.round(ml) + " ml"
         : (ml / 1000).toFixed(1).replace(".", ",") + " L";
+      // Menge in der Einheit der Zeile darstellen
+      const fmtQ = (r, v) => r.unit === "ml" ? fmtL(v)
+        : (v <= 0 ? "0" : v.toLocaleString("de-DE", {maximumFractionDigits: 1})) + " " + unitLabel(r.unit);
+      const buyTxt = (r) => {
+        if (r.buy <= 0) return "–";
+        if (r.unit !== "ml") return fmtQ(r, Math.ceil(r.buy));   // ganze Stück/g aufrunden
+        return r.buy >= 10
+          ? `${fmtL(r.buy)} (≈ ${r.bottles}× ${r.cap >= 1000 ? (r.cap / 1000) + "L" : r.cap + "ml"})`
+          : fmtL(r.buy);
+      };
       const tbl = el(`<table><tr><th>Zutat</th><th>Bedarf</th><th>Vorrat</th><th>Kaufen</th></tr></table>`);
       rows.forEach(r => {
-        const buyTxt = r.buy >= 10 ? `${fmtL(r.buy)} (≈ ${r.bottles}× ${r.cap >= 1000 ? (r.cap/1000)+"L" : r.cap+"ml"})` : "–";
-        tbl.appendChild(elRow(`<tr><td>${r.name}</td><td>${fmtL(r.need)}</td><td>${fmtL(r.stock)}</td>
-          <td style="color:${r.buy>0?"var(--accent)":"var(--muted)"};font-weight:700">${buyTxt}</td></tr>`));
+        tbl.appendChild(elRow(`<tr><td>${r.name}</td><td>${fmtQ(r, r.need)}</td><td>${fmtQ(r, r.stock)}</td>
+          <td style="color:${r.buy>0?"var(--accent)":"var(--muted)"};font-weight:700">${buyTxt(r)}</td></tr>`));
       });
       const metaText = `${totalDrinks} Getränke · ${chosen.length} Cocktails · Ø ${size} ml`;
       const out = p.querySelector("#pgOut"); out.innerHTML = "";
@@ -1590,15 +1604,12 @@ const CB = (() => {
 
       // --- Export: Drucken + Mail ---
       const esc = (s) => String(s).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
-      const buyCell = (r) => r.buy > 0
-        ? fmtL(r.buy) + (r.buy >= 10 ? ` (≈ ${r.bottles}× ${r.cap >= 1000 ? (r.cap / 1000) + "L" : r.cap + "ml"})` : "")
-        : "–";
       const htmlList = `<h2>CocktailBot – Einkaufsliste</h2><p>${esc(metaText)}</p>`
         + `<table><tr><th>Zutat</th><th>Bedarf</th><th>Vorrat</th><th>Kaufen</th></tr>`
-        + rows.map(r => `<tr><td>${esc(r.name)}</td><td>${fmtL(r.need)}</td><td>${fmtL(r.stock)}</td><td>${buyCell(r)}</td></tr>`).join("")
+        + rows.map(r => `<tr><td>${esc(r.name)}</td><td>${fmtQ(r, r.need)}</td><td>${fmtQ(r, r.stock)}</td><td>${buyTxt(r)}</td></tr>`).join("")
         + `</table>`;
       const textList = `CocktailBot – Einkaufsliste\n${metaText}\n\n`
-        + rows.map(r => `${r.name}: kaufen ${r.buy > 0 ? fmtL(r.buy) : "–"} (Bedarf ${fmtL(r.need)}, Vorrat ${fmtL(r.stock)})`).join("\n");
+        + rows.map(r => `${r.name}: kaufen ${buyTxt(r)} (Bedarf ${fmtQ(r, r.need)}, Vorrat ${fmtQ(r, r.stock)})`).join("\n");
 
       const bar = el('<div class="btn-row" style="margin-top:12px"></div>');
       const printBtn = el('<button class="btn">Drucken</button>');

@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.40.0] – 2026-12-08
+### Behoben
+- **Einkaufsliste rechnet mit Einheiten:** Deko (Stück/g/EL/TL) wird jetzt in ihrer
+  Einheit gezählt statt in ml, skaliert nicht mit der Drinkgröße und wird beim
+  Kaufen auf ganze Einheiten aufgerundet. Flüssiges bleibt ml/L mit Flaschen-Hinweis.
+
 ## [1.39.0] – 2026-12-08
 ### Neu
 - **Zutaten-Einheiten:** Jede Zutat hat jetzt eine Einheit – **ml** (gepumpt, wie
