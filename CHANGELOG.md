@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.36.0] – 2026-12-08
+### Geändert
+- **Partyplaner-Auswahl mit Bild & Zutaten:** Die Drink-Liste zeigt jetzt je Eintrag
+  das **Vorschaubild** und eine **kompakte Zutatenliste** – so lässt sich das Angebot
+  viel leichter zusammenstellen. Liste etwas höher für mehr Überblick.
+
 ## [1.35.0] – 2026-12-08
 ### Neu
 - **Angebot kuratieren im Partyplaner:** Die Drink-Auswahl im Partyplaner ist jetzt

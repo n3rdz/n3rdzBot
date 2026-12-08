@@ -1427,7 +1427,7 @@ const CB = (() => {
         <label class="field" style="margin:0">Ø Größe (ml)<input id="pgSize" type="number" value="${avg}" style="width:90px"></label>
       </div>
       <p style="color:var(--muted);font-size:13px;margin-top:4px">Drinks auswählen, die du anbietest. Dieselbe Auswahl gilt für die Einkaufsliste – du kaufst also nur, was du auch anbietest.</p>
-      <div id="pgSel" style="max-height:220px;overflow:auto;margin:8px 0"></div>
+      <div id="pgSel" style="max-height:380px;overflow:auto;margin:8px 0"></div>
       <label class="field"><span><input type="checkbox" id="pgOfferEn" ${(state.settings.offer||{}).enabled?"checked":""}> Nur ausgewählte Drinks anbieten (Kiosk & Gästekarte)</span></label>
       <div class="btn-row">
         <button class="btn" id="pgOfferSave">Angebot speichern</button>
@@ -1441,6 +1441,8 @@ const CB = (() => {
     const recs = sortRecipes(state.recipes.filter(r => !r.hidden));
     const _off = state.settings.offer || {};
     const _offIds = new Set((_off.ids || []).map(Number));
+    const ingName = {}; state.ingredients.forEach(i => ingName[i.id] = i.name);
+    const ingLine = r => (r.ingredients || []).map(x => ingName[x.ingredient_id] || ("#" + x.ingredient_id)).join(", ");
     const catOf = r => (r.category || "cocktails");
     const CATS = [["cocktails", "Cocktails"], ["alkoholfrei", "Alkoholfrei"], ["shots", "Shots"]];
     // Aktiven Zustand je Kategorie-Button auffrischen (grün = ganze Kategorie gewählt)
@@ -1452,8 +1454,16 @@ const CB = (() => {
     recs.forEach(r => {
       // Vorbelegung: gespeichertes Angebot (falls aktiv), sonst alle zapfbaren
       const initOn = _off.enabled ? _offIds.has(Number(r.id)) : r.available;
-      const row = el(`<label class="mini" style="display:flex;gap:8px;padding:4px 0">
-        <input type="checkbox" ${initOn ? "checked" : ""} data-id="${r.id}"> ${r.name}${r.available ? "" : " (aus)"}</label>`);
+      const thumb = r.image
+        ? `<img src="/img/cocktail/${encodeURIComponent(r.image)}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none;background:#1a1e12" onerror="this.style.visibility='hidden'">`
+        : `<div style="width:44px;height:44px;border-radius:8px;flex:none;background:${phBg(r.name)};display:flex;align-items:center;justify-content:center;font-weight:700">${(r.name || "?")[0]}</div>`;
+      const row = el(`<label class="mini" style="display:flex;gap:10px;align-items:center;padding:6px 2px;border-bottom:1px solid #1a1e12">
+        <input type="checkbox" ${initOn ? "checked" : ""} data-id="${r.id}">
+        ${thumb}
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:600">${r.name}${r.available ? "" : " (aus)"}</div>
+          <div style="color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ingLine(r)}</div>
+        </div></label>`);
       if (initOn) choose.add(r.id);
       const cb = row.querySelector("input");
       cb.onchange = () => { cb.checked ? choose.add(r.id) : choose.delete(r.id); refreshBtns(); };
