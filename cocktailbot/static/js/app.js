@@ -783,7 +783,7 @@ const CB = (() => {
     const km = kind === "ingredients" ? "ingredients" : "cocktails";
     const m = el(`<div class="modal" style="z-index:1200;display:flex;align-items:center;justify-content:center;position:fixed;inset:0;background:rgba(0,0,0,.6)">
       <div class="sheet" style="background:var(--card,#151a0d);border:1px solid var(--line,#2a3018);border-radius:16px;width:min(560px,94vw);max-height:88vh;overflow:auto;padding:16px">
-        <h2 style="font-size:19px;margin:0 0 4px">Bild suchen (Openverse)</h2>
+        <h2 style="font-size:19px;margin:0 0 4px">Bild suchen (Wikimedia Commons)</h2>
         <p style="color:var(--muted);font-size:12px;margin:0 0 10px">Offen lizenzierte Bilder (CC). Für öffentliche Nutzung bitte Lizenz/Urheber beachten.</p>
         <div class="btn-row" style="margin-bottom:10px;display:flex;gap:8px">
           <input id="tcq" style="flex:1;padding:9px 11px;border-radius:9px;border:1px solid var(--line,#2a3018);background:#0c0f07;color:inherit" value="${(query||"").replace(/"/g,"&quot;")}" placeholder="Suchbegriff">
@@ -848,7 +848,7 @@ const CB = (() => {
         <input type="file" id="eiFile" accept="image/png,image/jpeg,image/webp,image/gif" style="flex:1;min-width:0">
         <button class="btn" id="eiUp">Bild hochladen</button>
       </div>
-      <div class="btn-row" style="margin:0 0 2px"><button class="btn ghost" id="eiTcdb" style="width:100%">🔎 Bild online suchen (Openverse)</button></div>
+      <div class="btn-row" style="margin:0 0 2px"><button class="btn ghost" id="eiTcdb" style="width:100%">🔎 Bild online suchen (Wikimedia)</button></div>
       <div class="ei-preview"><img id="eiImgPrev" alt="Vorschau"><span id="eiImgHint">Bild hochladen oder Dateinamen eintragen.</span></div>
       <label class="field" id="eiAutoWrap"><span><input type="checkbox" id="eiAuto" ${i.automatic !== false ? "checked" : ""}>
         Standardmäßig per Pumpe dosierbar (nicht für Eis/Deko)</span></label>
@@ -986,7 +986,7 @@ const CB = (() => {
         <input type="file" id="erFile" accept="image/png,image/jpeg,image/webp,image/gif" style="flex:1;min-width:0">
         <button class="btn" id="erUp">Bild hochladen</button>
       </div>
-      <div class="btn-row" style="margin:0 0 2px"><button class="btn ghost" id="erTcdb" style="width:100%">🔎 Bild online suchen (Openverse)</button></div>
+      <div class="btn-row" style="margin:0 0 2px"><button class="btn ghost" id="erTcdb" style="width:100%">🔎 Bild online suchen (Wikimedia)</button></div>
       <div class="er-preview"><img id="erImgPrev" alt="Vorschau"><span id="erImgHint">Bild hochladen oder Dateinamen eintragen.</span></div>
       <h3 style="margin:16px 0 6px">Zutaten</h3>
       <div id="erParts"></div>

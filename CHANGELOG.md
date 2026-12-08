@@ -3,6 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.52.0] – 2026-12-08
+### Behoben / Geändert
+- **Bildsuche jetzt über Wikimedia Commons** (Openverse verlangt neuerdings einen
+  Token -> HTTP 401). Commons braucht keinen Key, liefert offen lizenzierte Bilder
+  mit Urheber und Lizenz je Treffer; Download läuft serverseitig nur über
+  upload.wikimedia.org und wird lokal gespeichert. Button: „🔎 Bild online suchen (Wikimedia)".
+
 ## [1.51.0] – 2026-12-08
 ### Geändert
 - **Bildsuche jetzt über Openverse** statt TheCocktailDB: offene CC-Mediensuche

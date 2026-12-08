@@ -1069,16 +1069,17 @@ def api_upload_image(kind):
     return jsonify({"ok": True, "image": name})
 
 
-# --- Bilder von Openverse holen (offen lizenziert, serverseitig, lokal) -----
+# --- Bilder von Wikimedia Commons holen (offen lizenziert, serverseitig) -----
 import urllib.request as _urlreq            # noqa: E402
 import urllib.parse as _urlparse            # noqa: E402
 
-# Openverse: offene CC-Mediensuche (WordPress/Automattic), kein API-Key nötig.
-_OV_API = "https://api.openverse.org/v1/images/"
-_OV_HOST = "api.openverse.org"              # Import nur über Openverses eigenen Host
-_UA = "n3rdzBot/1.0 (CocktailBot; private use)"
+# Wikimedia Commons: offene Mediensuche, kein API-Key nötig (nur sauberer User-Agent).
+_WM_API = "https://commons.wikimedia.org/w/api.php"
+_WM_HOST = "upload.wikimedia.org"           # Import nur über den Bild-Host von Commons
+_UA = "n3rdzBot/1.0 (https://n3rdz.de; CocktailBot; private use)"
 _CT_EXT = {"image/jpeg": ".jpg", "image/jpg": ".jpg", "image/png": ".png",
            "image/webp": ".webp", "image/gif": ".gif"}
+_OK_IMG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 
 
 def _http_get(url: str, timeout: int = 14):
@@ -1088,10 +1089,14 @@ def _http_get(url: str, timeout: int = 14):
         return resp.read(), (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
 
 
+def _strip_html(s: str) -> str:
+    return re.sub(r"<[^>]+>", "", s or "").strip()
+
+
 @app.get("/api/image/search")
 def api_image_search():
-    """Sucht offen lizenzierte Bilder bei Openverse. kind=cocktails|ingredients,
-    q=Suchbegriff. Liefert [{name, thumb, full, by, license}] (thumb/full über api.openverse.org)."""
+    """Sucht offen lizenzierte Bilder bei Wikimedia Commons. kind=cocktails|ingredients,
+    q=Suchbegriff. Liefert [{name, thumb, full, by, license}] (Bilder über upload.wikimedia.org)."""
     kind = request.args.get("kind", "cocktails")
     q = (request.args.get("q") or "").strip()
     if kind not in ("cocktails", "ingredients"):
@@ -1099,29 +1104,41 @@ def api_image_search():
     if not q:
         return jsonify({"ok": False, "error": "Suchbegriff fehlt"}), 400
     query = q + (" cocktail" if kind == "cocktails" else "")
-    url = (_OV_API + "?" + _urlparse.urlencode(
-        {"q": query, "page_size": 24, "mature": "false",
-         "license_type": "all", "format": "json"}))
+    params = {
+        "action": "query", "format": "json", "generator": "search",
+        "gsrsearch": query, "gsrnamespace": "6", "gsrlimit": "24",
+        "prop": "imageinfo", "iiprop": "url|mime|extmetadata", "iiurlwidth": "500",
+    }
     try:
-        raw, _ = _http_get(url)
+        raw, _ = _http_get(_WM_API + "?" + _urlparse.urlencode(params))
         data = _json.loads(raw or b"{}")
     except Exception as e:
-        return jsonify({"ok": False, "error": "Openverse nicht erreichbar: " + str(e)}), 502
+        return jsonify({"ok": False, "error": "Wikimedia Commons nicht erreichbar: " + str(e)}), 502
+    pages = list(((data.get("query") or {}).get("pages") or {}).values())
+    pages.sort(key=lambda p: p.get("index", 999))
     out = []
-    for r in (data.get("results") or []):
-        thumb = r.get("thumbnail") or r.get("url")
+    for p in pages:
+        ii = (p.get("imageinfo") or [{}])[0]
+        thumb = ii.get("thumburl") or ii.get("url")
         if not thumb:
             continue
-        out.append({"name": r.get("title") or query,
-                    "thumb": thumb, "full": thumb,       # Import über Openverse-Thumbnail-Host
-                    "by": r.get("creator") or "", "license": (r.get("license") or "").upper()})
+        ext = os.path.splitext(_urlparse.urlparse(ii.get("url", "")).path)[1].lower()
+        if ext not in _OK_IMG_EXT:           # SVG/PDF/TIFF etc. überspringen
+            continue
+        meta = ii.get("extmetadata") or {}
+        out.append({
+            "name": (p.get("title") or "").replace("File:", "").rsplit(".", 1)[0],
+            "thumb": thumb, "full": thumb,    # importiert wird die 500px-Variante
+            "by": _strip_html((meta.get("Artist") or {}).get("value", ""))[:60],
+            "license": _strip_html((meta.get("LicenseShortName") or {}).get("value", "")),
+        })
     return jsonify({"ok": True, "results": out})
 
 
 @app.post("/api/image/import")
 def api_image_import():
-    """Lädt ein Openverse-Bild herunter und speichert es lokal.
-    Body: {kind, name, url}. Nur URLs von api.openverse.org sind erlaubt (SSRF-Schutz)."""
+    """Lädt ein Commons-Bild herunter und speichert es lokal.
+    Body: {kind, name, url}. Nur URLs von upload.wikimedia.org sind erlaubt (SSRF-Schutz)."""
     data = request.get_json(silent=True) or {}
     kind = data.get("kind", "cocktails")
     name = (data.get("name") or "").strip()
@@ -1129,8 +1146,8 @@ def api_image_import():
     if kind not in ("cocktails", "ingredients"):
         return jsonify({"ok": False, "error": "Ungültiger Typ"}), 400
     p = _urlparse.urlparse(url)
-    if p.scheme != "https" or p.hostname != _OV_HOST:
-        return jsonify({"ok": False, "error": "Nur Bilder über api.openverse.org erlaubt."}), 400
+    if p.scheme != "https" or p.hostname != _WM_HOST:
+        return jsonify({"ok": False, "error": "Nur Bilder über upload.wikimedia.org erlaubt."}), 400
     try:
         raw, ct = _http_get(url)
     except Exception as e:
