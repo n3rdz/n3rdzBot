@@ -90,6 +90,19 @@ else
   rm -f /etc/sudoers.d/cocktailbot-update
 fi
 
+# sudo-Regel fuer "Raspberry Pi herunterfahren" aus dem versteckten Menue
+POWEROFF_BIN="$(command -v systemctl || echo /usr/bin/systemctl)"
+cat > /etc/sudoers.d/cocktailbot-poweroff <<EOF
+${USER_NAME} ALL=(root) NOPASSWD: ${POWEROFF_BIN} poweroff
+EOF
+chmod 440 /etc/sudoers.d/cocktailbot-poweroff
+if visudo -cf /etc/sudoers.d/cocktailbot-poweroff >/dev/null 2>&1; then
+  ok "Herunterfahren aus dem Menue eingerichtet."
+else
+  echo "sudoers-Regel (poweroff) fehlerhaft - wird entfernt."
+  rm -f /etc/sudoers.d/cocktailbot-poweroff
+fi
+
 # --- Pumpen-Safety-Dienst: GPIOs beim Start sicher auf AUS -------------------
 cat > /usr/local/bin/cocktailbot-pump-safety.sh <<'EOF'
 #!/usr/bin/env bash

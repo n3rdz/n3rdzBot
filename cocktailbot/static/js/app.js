@@ -1851,7 +1851,7 @@ const CB = (() => {
     _ver.style.cursor = "pointer";
     _ver.style.userSelect = "none";
     _ver.style.touchAction = "none";
-    _ver.title = "5 Sek. gedrückt halten: Seite neu laden";
+    _ver.title = "5 Sek. gedrückt halten: Menü";
     const HOLD_MS = 5000;
     let _hold = null;
     const cancelHold = () => {
@@ -1865,14 +1865,26 @@ const CB = (() => {
       _hold = setTimeout(() => {
         cancelHold();
         const m = el(`<div class="modal" style="z-index:1100"><div class="sheet" style="width:min(420px,94vw)">
-          <h2>Seite neu laden?</h2>
-          <p style="color:var(--muted);margin:.2em 0 1em">Lädt die Oberfläche neu und holt den aktuellen Stand.</p>
+          <h2>Menü</h2>
+          <p style="color:var(--muted);margin:.2em 0 1em">Oberfläche neu laden und den aktuellen Stand holen.</p>
           <div class="btn-row"><button class="btn" id="rlX">Abbrechen</button>
-            <button class="btn primary" id="rlOk" style="flex:1">Neu laden</button></div></div></div>`);
+            <button class="btn primary" id="rlOk" style="flex:1">Neu laden</button></div>
+          ${state.kiosk ? `<button class="btn danger" id="rlOff" style="width:100%;margin-top:10px">Raspberry Pi herunterfahren</button>` : ""}
+          </div></div>`);
         document.body.appendChild(m);
         const close = () => m.remove();
         m.querySelector("#rlX").onclick = close;
         m.querySelector("#rlOk").onclick = () => location.reload();
+        const offBtn = m.querySelector("#rlOff");
+        if (offBtn) offBtn.onclick = async () => {
+          if (!confirm("Raspberry Pi jetzt herunterfahren? Danach den Stecker erst ziehen, wenn die LED aus ist.")) return;
+          offBtn.disabled = true; offBtn.textContent = "Fährt herunter …";
+          try {
+            const r = await post("/api/system/shutdown", {});
+            if (r && r.ok) { close(); toast("Pi fährt herunter – warte, bis die grüne LED aus ist."); }
+            else { offBtn.disabled = false; offBtn.textContent = "Raspberry Pi herunterfahren"; toast((r && r.error) || "Herunterfahren nicht möglich", true); }
+          } catch (e) { offBtn.disabled = false; offBtn.textContent = "Raspberry Pi herunterfahren"; toast("Herunterfahren fehlgeschlagen", true); }
+        };
         m.onclick = (ev) => { if (ev.target === m) close(); };
       }, HOLD_MS);
     };

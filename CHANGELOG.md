@@ -3,6 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.49.0] – 2026-12-08
+### Neu
+- **Pi herunterfahren im versteckten Menü:** Das Menü (Versionsnummer 5 s halten)
+  hat auf dem Pi-Bildschirm jetzt einen Button „Raspberry Pi herunterfahren" (mit
+  Rückfrage). Nur lokal am Gerät möglich. Die Installation (install_pi5.sh) legt die
+  nötige sudo-Regel (NOPASSWD systemctl poweroff) an.
+
 ## [1.48.0] – 2026-12-08
 ### Behoben
 - **Angebot-Schalter setzt die Auswahl nicht mehr zurück:** Das Aus-/Einschalten von

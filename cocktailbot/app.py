@@ -1574,6 +1574,29 @@ def api_kiosk_quit():
     return jsonify({"ok": True})
 
 
+@app.post("/api/system/shutdown")
+def api_system_shutdown():
+    """Faehrt den Raspberry Pi herunter (nur lokal vom Geraet selbst).
+    Benoetigt die sudoers-Regel aus install_pi5.sh (NOPASSWD systemctl poweroff)."""
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return jsonify({"ok": False, "error": "nur lokal am Gerät möglich"}), 403
+
+    def _off():
+        # Erst versuchen ohne Passwort (sudoers-Regel), sonst direkt systemctl.
+        for cmd in (["sudo", "-n", "systemctl", "poweroff"],
+                    ["systemctl", "poweroff"],
+                    ["sudo", "-n", "shutdown", "-h", "now"]):
+            try:
+                r = subprocess.run(cmd, capture_output=True, timeout=15)
+                if r.returncode == 0:
+                    return
+            except Exception:
+                continue
+
+    threading.Timer(0.6, _off).start()
+    return jsonify({"ok": True, "message": "Der Pi fährt herunter."})
+
+
 def main():
     settings = get_settings()
     host = os.environ.get("COCKTAILBOT_HOST", "0.0.0.0")
