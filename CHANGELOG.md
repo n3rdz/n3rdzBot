@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.47.0] – 2026-12-08
+### Behoben (Sicherheit)
+- **„Relais Active-Low": kleinere Klickfläche.** Auch dieser Schalter reagierte auf
+  Klicks in der ganzen Feldbox (inkl. Hilfetext). Jetzt schalten nur noch Checkbox
+  und Text direkt daneben – ergänzt den Fix von v1.42.0 für „Pumpe aktiv".
+
 ## [1.46.0] – 2026-12-08
 ### Neu
 - **Akzentfarbe anpassbar (Allgemein):** Unter „Allgemein → Marke/Header" lässt sich

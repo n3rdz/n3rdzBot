@@ -188,6 +188,10 @@ body.kiosk .grid2{grid-template-columns:1fr}
    nicht die ganze Kartenbreite (sonst schaltet ein Fehltipp das Relais). */
 .pump-card .field.inline{display:inline-flex;width:auto;flex-direction:row;align-items:center;gap:8px;cursor:pointer;padding:4px 2px}
 .pump-card .field.inline input{width:auto;flex:none}
+/* Checkbox-Label, dessen Klickfläche nur Checkbox + Text umfasst (nicht die
+   ganze Feldbreite) – wichtig bei hardwarenahen Schaltern wie Active-Low. */
+label.inline-check{display:inline-flex;width:auto;align-items:center;gap:8px;cursor:pointer;padding:4px 2px;color:var(--text)}
+label.inline-check input{width:auto;flex:none}
 .pump-cal-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 .pump-cal-row span{color:var(--muted);min-width:56px}
 body.kiosk .pump-cards{grid-template-columns:repeat(2,1fr)}

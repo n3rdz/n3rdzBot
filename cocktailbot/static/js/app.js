@@ -1074,10 +1074,9 @@ const CB = (() => {
     w.appendChild(grid);
 
     const p2 = el('<div class="panel"></div>');
-    const al = el(`<label class="field"><span>
-      <input type="checkbox" id="pAL" ${state.settings.active_low !== false ? "checked" : ""}>
-      Relais Active-Low (HIGH = aus)</span>
-      <small style="color:var(--muted)">Passt zu den üblichen Relais-Modulen. Nur ändern, wenn die Pumpen genau verkehrt herum schalten. Wirkt nach Neustart.</small></label>`);
+    const al = el(`<div class="field">
+      <label class="inline-check"><input type="checkbox" id="pAL" ${state.settings.active_low !== false ? "checked" : ""}> Relais Active-Low (HIGH = aus)</label>
+      <small style="color:var(--muted)">Passt zu den üblichen Relais-Modulen. Nur ändern, wenn die Pumpen genau verkehrt herum schalten. Wirkt nach Neustart.</small></div>`);
     p2.appendChild(al);
     const save = el('<button class="btn primary big">Zuordnung & Aktiv speichern</button>');
     save.onclick = async () => {
