@@ -1635,9 +1635,11 @@ const CB = (() => {
       const mailBtn = el('<button class="btn primary">Per Mail senden</button>');
       mailBtn.onclick = async () => {
         mailBtn.disabled = true;
-        const r = await post("/api/party/shopping/mail", {text: textList, html: htmlList});
+        const pdfRows = rows.map(r => [r.name, fmtQ(r, r.need), fmtQ(r, r.stock), buyTxt(r)]);
+        const r = await post("/api/party/shopping/mail",
+          {text: textList, html: htmlList, meta: metaText, rows: pdfRows});
         mailBtn.disabled = false;
-        toast(r.ok ? "Einkaufsliste per Mail gesendet" : (r.error || "Mailversand fehlgeschlagen"), !r.ok);
+        toast(r.ok ? "Einkaufsliste als PDF per Mail gesendet" : (r.error || "Mailversand fehlgeschlagen"), !r.ok);
       };
       bar.append(printBtn, mailBtn);
       out.appendChild(bar);

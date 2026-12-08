@@ -1389,7 +1389,8 @@ def _send_backup_mail(path: str, name: str):
         return False, str(exc)
 
 
-def _send_text_mail(subject: str, text: str, html: str = "", to: str = ""):
+def _send_text_mail(subject: str, text: str, html: str = "", to: str = "",
+                    pdf: bytes = b"", pdf_name: str = "anhang.pdf"):
     """Verschickt eine einfache Text/HTML-Mail (z. B. die Einkaufsliste)."""
     m = _effective_mail()
     sender = (m["from"] or m["user"]).strip()
@@ -1403,6 +1404,9 @@ def _send_text_mail(subject: str, text: str, html: str = "", to: str = ""):
     msg.set_content(text or "(kein Inhalt)")
     if html:
         msg.add_alternative(html, subtype="html")
+    if pdf:
+        msg.add_attachment(pdf, maintype="application", subtype="pdf",
+                           filename=pdf_name)
     try:
         _smtp_send(msg)
         return True, "gesendet"
@@ -1419,7 +1423,19 @@ def api_party_shopping_mail():
     to = (data.get("to") or "").strip()
     if not text and not html:
         return jsonify({"ok": False, "error": "Leere Liste"}), 400
-    ok, info = _send_text_mail("CocktailBot – Einkaufsliste", text, html, to)
+    # PDF-Anhang aus den strukturierten Zeilen bauen (abhängigkeitsfrei)
+    pdf = b""
+    rows = data.get("rows") or []
+    if rows:
+        try:
+            from .core.pdf import table_pdf
+            pdf = table_pdf("CocktailBot – Einkaufsliste", data.get("meta", ""),
+                            ["Zutat", "Bedarf", "Vorrat", "Kaufen"],
+                            [[str(c) for c in r] for r in rows])
+        except Exception:
+            pdf = b""   # Mail trotzdem senden, nur ohne Anhang
+    ok, info = _send_text_mail("CocktailBot – Einkaufsliste", text, html, to,
+                               pdf=pdf, pdf_name="Einkaufsliste.pdf")
     return jsonify({"ok": ok, "message": ("Einkaufsliste per Mail gesendet." if ok else None),
                     "error": (None if ok else info)})
 

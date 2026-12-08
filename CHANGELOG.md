@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.44.0] – 2026-12-08
+### Neu
+- **Einkaufsliste als PDF per Mail:** Beim Mailversand hängt jetzt ein sauberes
+  PDF der Einkaufsliste an (Text/HTML wie bisher im Mailtext). Erzeugt ohne
+  Zusatz-Software direkt auf dem Pi.
+
 ## [1.43.0] – 2026-12-08
 ### Behoben
 - **Angebot-Auswahl bleibt erhalten:** Die Drink-Auswahl unter „Angebot &
