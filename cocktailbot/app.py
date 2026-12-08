@@ -239,6 +239,12 @@ def menu():
     # Gleiche Einstellung wie auf der Füllstand-/Übersichtsseite: ist sie aktiv,
     # verschwinden aktuell nicht verfügbare Drinks auch auf der Gästekarte.
     hide_unavailable = bool(settings.get("hide_unavailable"))
+    # Angebot (kuratierte Auswahl aus dem Partyplaner)
+    _off = settings.get("offer", {}) or {}
+    offer_on = bool(_off.get("enabled"))
+    offer_ids = {int(x) for x in (_off.get("ids") or [])}
+    def _offered(r):
+        return (not offer_on) or (int(r.get("id")) in offer_ids)
     cats = [("cocktails", "Cocktails"), ("alkoholfrei", "Alkoholfrei"),
             ("shots", "Shots")]
     import html as _html
@@ -251,7 +257,7 @@ def menu():
     first = True
     for ckey, clabel in cats:
         items = [r for r in recipes if (r.get("category") or "cocktails") == ckey
-                 and not r.get("hidden")
+                 and not r.get("hidden") and _offered(r)
                  and (r.get("available") or not hide_unavailable)]
         if not items:
             continue

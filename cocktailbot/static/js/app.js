@@ -43,6 +43,10 @@ const CB = (() => {
   // Preis für ein Rezept bei einer Größe ermitteln (Hierarchie wie besprochen).
   // Bezahlung aktiv = ein Schalter (PayPal-Kassenmodus)
   function paymentOn() { return !!(state.payConfig && state.payConfig.enabled); }
+  // Angebot (kuratierte Auswahl aus dem Partyplaner): wenn aktiv, werden nur die
+  // ausgewählten Drinks im Kiosk und auf der Gästekarte gezeigt.
+  function offerCfg() { const o = state.settings.offer || {}; return {en: !!o.enabled, ids: new Set((o.ids || []).map(Number))}; }
+  function isOffered(r) { const o = offerCfg(); return !o.en || o.ids.has(Number(r.id)); }
   function priceFor(r, size) {
     const p = state.settings.prices || {};
     if ((p.free || []).map(Number).includes(Number(r.id))) return 0;
@@ -82,7 +86,7 @@ const CB = (() => {
     if (shotsTab) {
       const hideUnavail = !!state.settings.hide_unavailable;
       const hasShots = (state.recipes || []).some(r =>
-        (r.category || "cocktails") === "shots" && !r.hidden &&
+        (r.category || "cocktails") === "shots" && !r.hidden && isOffered(r) &&
         (r.available || !hideUnavail));
       shotsTab.style.display = hasShots ? "" : "none";
       if (!hasShots && cat === "shots") cat = "cocktails";   // weg vom leeren Reiter
@@ -118,6 +122,7 @@ const CB = (() => {
     const list = sortRecipes(state.recipes.filter(r =>
       (r.category || "cocktails") === cat
       && !r.hidden                              // Pumpe deaktiviert -> immer aus
+      && isOffered(r)                           // Partyplaner-Angebot
       && (!hideUnavail || r.available)));       // Button: nur zapfbare zeigen
     const grid = el('<div class="grid"></div>');
     if (!list.length) grid.innerHTML = '<p style="color:var(--muted)">Keine Rezepte in dieser Kategorie.</p>';
@@ -1415,21 +1420,27 @@ const CB = (() => {
     // Einkaufsliste
     const sizes = state.settings.sizes_ml || [200, 300, 400];
     const avg = state.settings.default_size_ml || sizes[0];
-    const p = el(`<div class="panel"><h3>Einkaufsliste berechnen</h3>
+    const p = el(`<div class="panel"><h3>Angebot & Einkaufsliste</h3>
       <div class="row">
         <label class="field" style="margin:0">Gäste<input id="pgGuests" type="number" value="20" style="width:90px"></label>
         <label class="field" style="margin:0">Getränke pro Gast<input id="pgPer" type="number" value="4" style="width:90px"></label>
         <label class="field" style="margin:0">Ø Größe (ml)<input id="pgSize" type="number" value="${avg}" style="width:90px"></label>
       </div>
-      <p style="color:var(--muted);font-size:13px;margin-top:4px">Angebotene Cocktails auswählen (Standard: alle zapfbaren). Die Getränke werden gleichmäßig verteilt.</p>
+      <p style="color:var(--muted);font-size:13px;margin-top:4px">Drinks auswählen, die du anbietest. Dieselbe Auswahl gilt für die Einkaufsliste – du kaufst also nur, was du auch anbietest.</p>
       <div id="pgSel" style="max-height:220px;overflow:auto;margin:8px 0"></div>
-      <button class="btn primary big" id="pgCalc">Einkaufsliste berechnen</button>
+      <label class="field"><span><input type="checkbox" id="pgOfferEn" ${(state.settings.offer||{}).enabled?"checked":""}> Nur ausgewählte Drinks anbieten (Kiosk & Gästekarte)</span></label>
+      <div class="btn-row">
+        <button class="btn" id="pgOfferSave">Angebot speichern</button>
+        <button class="btn primary" style="flex:1" id="pgCalc">Einkaufsliste berechnen</button>
+      </div>
       <div id="pgOut" style="margin-top:14px"></div></div>`);
 
     const sel = p.querySelector("#pgSel");
     const choose = new Set();
     const rowRefs = [];                                 // {r, cb, cat}
     const recs = sortRecipes(state.recipes.filter(r => !r.hidden));
+    const _off = state.settings.offer || {};
+    const _offIds = new Set((_off.ids || []).map(Number));
     const catOf = r => (r.category || "cocktails");
     const CATS = [["cocktails", "Cocktails"], ["alkoholfrei", "Alkoholfrei"], ["shots", "Shots"]];
     // Aktiven Zustand je Kategorie-Button auffrischen (grün = ganze Kategorie gewählt)
@@ -1439,9 +1450,11 @@ const CB = (() => {
       b.classList.toggle("primary", allOn);
     });
     recs.forEach(r => {
+      // Vorbelegung: gespeichertes Angebot (falls aktiv), sonst alle zapfbaren
+      const initOn = _off.enabled ? _offIds.has(Number(r.id)) : r.available;
       const row = el(`<label class="mini" style="display:flex;gap:8px;padding:4px 0">
-        <input type="checkbox" ${r.available ? "checked" : ""} data-id="${r.id}"> ${r.name}${r.available ? "" : " (aus)"}</label>`);
-      if (r.available) choose.add(r.id);
+        <input type="checkbox" ${initOn ? "checked" : ""} data-id="${r.id}"> ${r.name}${r.available ? "" : " (aus)"}</label>`);
+      if (initOn) choose.add(r.id);
       const cb = row.querySelector("input");
       cb.onchange = () => { cb.checked ? choose.add(r.id) : choose.delete(r.id); refreshBtns(); };
       sel.appendChild(row);
@@ -1459,6 +1472,13 @@ const CB = (() => {
     });
     sel.parentNode.insertBefore(qbar, sel);
     refreshBtns();
+
+    p.querySelector("#pgOfferSave").onclick = async () => {
+      const en = p.querySelector("#pgOfferEn").checked;
+      await post("/api/settings", {settings: {offer: {enabled: en, ids: [...choose]}}});
+      toast(en ? `Angebot gespeichert – nur ${choose.size} Drinks` : "Angebot aus – es werden alle Drinks angeboten");
+      load();
+    };
 
     p.querySelector("#pgCalc").onclick = () => {
       const guests = +p.querySelector("#pgGuests").value || 0;

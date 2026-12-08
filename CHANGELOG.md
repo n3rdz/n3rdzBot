@@ -3,6 +3,14 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.35.0] – 2026-12-08
+### Neu
+- **Angebot kuratieren im Partyplaner:** Die Drink-Auswahl im Partyplaner ist jetzt
+  das „Angebot" – mit „Nur ausgewählte Drinks anbieten" + „Angebot speichern" zeigen
+  Kiosk und Gästekarte nur noch diese Drinks. Kein Pumpen-Deaktivieren mehr nötig.
+  Dieselbe Auswahl steuert die **Einkaufsliste** (du kaufst nur, was du anbietest).
+  Schalter aus = alle mixbaren Drinks werden angeboten (wie bisher).
+
 ## [1.34.0] – 2026-12-08
 ### Geändert
 - **Nur noch EIN Bezahl-Schalter:** „Bezahlung aktiv (PayPal)" (im PayPal-Block)
