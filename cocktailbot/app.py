@@ -114,9 +114,10 @@ notifier.ready()
 
 # --- Preislogik (serverseitig, deckungsgleich mit dem Frontend) ----------
 def price_for(recipe: dict, size_ml: float):
+    # Liefert immer den konfigurierten Preis (oder None, wenn keiner gesetzt ist).
+    # Ob kassiert wird, entscheidet der PayPal-Kassenmodus; ob Preise auf der
+    # Gästekarte stehen, entscheidet prices.show_menu.
     p = get_settings().get("prices", {}) or {}
-    if not p.get("enabled"):
-        return None
     rid = int(recipe["id"])
     if rid in [int(x) for x in p.get("free", [])]:
         return 0.0
@@ -230,7 +231,10 @@ def menu():
     """Partykarte: schlichte, teil-/druckbare Getraenkekarte."""
     recipes = _enrich_recipes()
     settings = get_settings()
-    prices_on = bool((settings.get("prices", {}) or {}).get("enabled"))
+    _pr = settings.get("prices", {}) or {}
+    # Gästekarte: Preise zeigen, wenn im Partyplaner aktiviert (Fallback: alte
+    # prices.enabled-Einstellung).
+    prices_on = bool(_pr.get("show_menu", _pr.get("enabled")))
     default_size = settings.get("default_size_ml", 300)
     # Gleiche Einstellung wie auf der Füllstand-/Übersichtsseite: ist sie aktiv,
     # verschwinden aktuell nicht verfügbare Drinks auch auf der Gästekarte.

@@ -41,9 +41,10 @@ const CB = (() => {
   }
 
   // Preis für ein Rezept bei einer Größe ermitteln (Hierarchie wie besprochen).
+  // Bezahlung aktiv = ein Schalter (PayPal-Kassenmodus)
+  function paymentOn() { return !!(state.payConfig && state.payConfig.enabled); }
   function priceFor(r, size) {
     const p = state.settings.prices || {};
-    if (!p.enabled) return null;
     if ((p.free || []).map(Number).includes(Number(r.id))) return 0;
     const cat = r.category || "cocktails";
     const pick = (v) => (v !== undefined && v !== null && v !== "") ? +v : null;
@@ -127,9 +128,9 @@ const CB = (() => {
       const imgInner = r.image
         ? `<div class="img" style="${imgStyle(r)}">${abv}${warn}</div>`
         : `<div class="img" style="${imgStyle(r)}"><div class="ph" style="background:${phBg(r.name)}">${r.name[0]}</div>${abv}${warn}</div>`;
-      // Preis bei Standardgröße (falls Preise aktiv)
+      // Preis bei Standardgröße (nur wenn Bezahlung aktiv)
       const pr = priceFor(r, state.settings.default_size_ml || (state.settings.sizes_ml || [300])[0]);
-      const priceLine = pr !== null ? `<div class="price">${fmtPrice(pr)}</div>` : "";
+      const priceLine = (paymentOn() && pr !== null) ? `<div class="price">${fmtPrice(pr)}</div>` : "";
       // Fallback, falls das Bild nicht lädt:
       card.innerHTML = `${imgInner}<div class="body"><div class="name">${r.name}</div>
         <div class="meta">${r.description || ""}</div>${priceLine}</div>`;
@@ -158,7 +159,7 @@ const CB = (() => {
     const isShot = (r.category || "cocktails") === "shots";
     // Bei aktivem Bezahlmodell darf die Stärke nur nach unten (max. 100 %),
     // damit niemand einen stärkeren/größeren Drink bekommt als bezahlt.
-    const payOn = !!(state.settings.prices && state.settings.prices.enabled);
+    const payOn = paymentOn();
     const strMax = payOn ? 100 : 150;
     const strSteps = payOn ? [25, 50, 100] : [25, 50, 100, 125, 150];
     const strengthRow = (alcoholic && state.settings.strength_enabled && !isShot) ? `
@@ -186,7 +187,7 @@ const CB = (() => {
     const updatePrice = () => {
       const pe = sheet.querySelector("#detailPrice");
       const pr = priceFor(r, detailSize);
-      pe.textContent = pr === null ? "" : (pr === 0 ? "Gratis" : "Preis: " + fmtPrice(pr));
+      pe.textContent = (!paymentOn() || pr === null) ? "" : (pr === 0 ? "Gratis" : "Preis: " + fmtPrice(pr));
     };
     sheet.querySelectorAll("[data-size]").forEach(b => b.onclick = () => {
       detailSize = +b.dataset.size;
@@ -1221,7 +1222,7 @@ const CB = (() => {
     P.recipe_size = P.recipe_size || {}; P.recipe = P.recipe || {}; P.free = (P.free||[]).map(Number);
 
     const p = el(`<div class="panel"><h3>Preise</h3>
-      <label class="field"><span><input type="checkbox" id="prEn" ${P.enabled?"checked":""}> Preise/Bezahlung aktiv</span></label>
+      <p style="color:var(--muted);font-size:13px">Hier nur die Preise festlegen. Ob kassiert wird, schaltest du unten mit <b>„Bezahlung aktiv (PayPal)"</b>. Ob die Preise auf der Gästekarte stehen, stellst du im <b>Partyplaner</b> ein.</p>
       <label class="field">Währungssymbol<input id="prCur" value="${P.currency||"€"}" style="width:80px"></label>
       <h3 style="margin-top:14px">Standardpreis pro Kategorie</h3>
       <div class="row">${CATS.map(([c,t])=>`<label class="field" style="margin:0">${t}
@@ -1268,7 +1269,7 @@ const CB = (() => {
           <option value="sandbox" ${curMode!=="live"?"selected":""}>Sandbox (Test)</option>
           <option value="live" ${curMode==="live"?"selected":""}>Live (echtes Geld)</option>
         </select></label>
-      <label class="field"><span><input type="checkbox" id="ppEn" ${PP.enabled?"checked":""}> PayPal-Kassenmodus aktiv</span></label>
+      <label class="field"><span><input type="checkbox" id="ppEn" ${PP.enabled?"checked":""}> <b>Bezahlung aktiv (PayPal)</b> – zeigt Preise im Kiosk und verlangt Bezahlung vor dem Zapfen</span></label>
       <label class="field"><span><input type="checkbox" id="ppTest" ${PP.test_mode!==false?"checked":""}> Testmodus (Zahlung wird simuliert, ohne echtes PayPal)</span></label>
       <div class="kv"><span>Zugangsdaten hinterlegt</span><b>${credTxt}</b></div>
       <div class="kv"><span>Effektiver Modus</span><b>${pc.test_mode?"Test/Simulation":"Echt ("+(pc.mode||curMode)+")"}</b></div>
@@ -1289,7 +1290,7 @@ const CB = (() => {
     w.appendChild(pp);
 
     p.querySelector("#prSave").onclick = async () => {
-      const out={enabled:p.querySelector("#prEn").checked, currency:p.querySelector("#prCur").value||"€",
+      const out={currency:p.querySelector("#prCur").value||"€",
         category_default:{}, category_size:{}, recipe_size:{}, recipe:P.recipe, free:[]};
       p.querySelectorAll(".prCd").forEach(i=>{ if(i.value!=="") out.category_default[i.dataset.c]=+i.value; });
       p.querySelectorAll(".prCS").forEach(i=>{ if(i.value!=="") out.category_size[i.dataset.k]=+i.value; });
@@ -1394,8 +1395,13 @@ const CB = (() => {
       <div class="btn-row">
         <button class="btn primary" id="openMenu">Getränkekarte öffnen</button>
       </div>
+      <label class="field" style="margin-top:10px"><span><input type="checkbox" id="pMenuPrices" ${((state.settings.prices||{}).show_menu ?? (state.settings.prices||{}).enabled)?"checked":""}> Preise auf der Gästekarte anzeigen</span></label>
       <div id="menuQr" style="text-align:center;margin-top:12px"></div></div>`);
     menu.querySelector("#openMenu").onclick = () => window.open("/menu", "_blank");
+    menu.querySelector("#pMenuPrices").onchange = async (e) => {
+      await post("/api/settings", {settings: {prices: {show_menu: e.target.checked}}});
+      toast(e.target.checked ? "Preise auf der Karte sichtbar" : "Preise auf der Karte aus");
+    };
     if (state.qr && state.menu_url) {
       menu.querySelector("#menuQr").innerHTML =
         `<img src="/api/qr?data=${encodeURIComponent(state.menu_url)}" style="width:180px;background:#fff;border-radius:12px;padding:10px">

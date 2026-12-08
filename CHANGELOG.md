@@ -3,6 +3,17 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.34.0] – 2026-12-08
+### Geändert
+- **Nur noch EIN Bezahl-Schalter:** „Bezahlung aktiv (PayPal)" (im PayPal-Block)
+  schaltet Kassieren + Preisanzeige im Kiosk gemeinsam. Der frühere zweite Schalter
+  „Preise/Bezahlung aktiv" auf der Preis-Seite ist entfallen; dort werden nur noch
+  die Preise festgelegt.
+- **Preise auf der Gästekarte** sind jetzt separat im **Partyplaner** schaltbar
+  („Preise auf der Gästekarte anzeigen") – unabhängig davon, ob kassiert wird.
+- Intern: `price_for` berechnet immer den konfigurierten Preis; Anzeige/Kassieren
+  entscheiden die Aufrufer (Kiosk = Bezahlmodus, Karte = `prices.show_menu`).
+
 ## [1.33.0] – 2026-12-08
 ### Geändert
 - **Stärkeregler bei Shots komplett ausgeblendet** (ein Shot ist eine feste Menge).
