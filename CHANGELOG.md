@@ -3,6 +3,25 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.39.0] – 2026-12-08
+### Neu
+- **Zutaten-Einheiten:** Jede Zutat hat jetzt eine Einheit – **ml** (gepumpt, wie
+  bisher) oder **g / Stück / EL / TL** für Deko wie Limettenscheiben oder
+  Mandelsplitter. Nicht-ml-Zutaten sind automatisch „manuell" (werden nicht
+  gepumpt).
+### Geändert
+- **Zutaten-Editor:** Einheit wählbar; Beschriftung von Behältergröße/Preis passt
+  sich an (z. B. „Bestand max (Stück)", „Preis pro Stück"). Pumpen-Option nur bei ml.
+- **Füllstände:** Deko-Zutaten erscheinen jetzt mit Bestand in ihrer Einheit
+  (z. B. „18/20 Stück"); „Alle auffüllen"/„Alle setzen" berücksichtigen sie.
+- **Rezept-Editor:** Mengenfeld zeigt die Einheit der gewählten Zutat; cl-Hilfe nur
+  bei ml; Deko wird automatisch auf „manuell" gesetzt.
+- **Rechnen:** Stück/g skalieren nicht mit der Größe, fließen nicht ins ml-Volumen
+  und nicht in die Stärke-/ABV-Berechnung. Kosten nutzen bei Deko den Preis je
+  Einheit.
+- **Kiosk & Gästekarte:** Mengen werden in der jeweiligen Einheit angezeigt
+  (z. B. „Limettenscheibe · 2 Stück").
+
 ## [1.38.0] – 2026-12-08
 ### Geändert
 - **„Nur ausgewählte Drinks anbieten" verschoben:** Der Schalter sitzt jetzt oben

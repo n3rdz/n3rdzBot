@@ -198,12 +198,20 @@ def _enrich_recipes() -> list[dict]:
     pumps = storage.load("pumps", [])
     settings = get_settings()
     default_size = float(settings.get("default_size_ml", 300))
-    price_by_id = {int(i["id"]): float(i.get("price_per_liter", 0) or 0) for i in ingredients}
+    ing_by_id = {int(i["id"]): i for i in ingredients}
+
+    def _pos_cost(p):
+        ing = ing_by_id.get(int(p["ingredient_id"])) or {}
+        amt = float(p.get("amount_ml", 0) or 0)
+        unit = str(ing.get("unit") or "ml").lower()
+        if unit in ("", "ml"):
+            return amt / 1000.0 * float(ing.get("price_per_liter", 0) or 0)
+        return amt * float(ing.get("price_per_unit", 0) or 0)   # €/Stück, €/g, …
+
     out = []
     for r in recipes:
         plan = build_plan(r, default_size, 1.0, ingredients, pumps)
-        cost = sum(float(p.get("amount_ml", 0)) / 1000.0 * price_by_id.get(int(p["ingredient_id"]), 0)
-                   for p in r.get("ingredients", []))
+        cost = sum(_pos_cost(p) for p in r.get("ingredients", []))
         out.append({
             **r,
             "abv": calc_abv(r, ingredients),
@@ -249,8 +257,18 @@ def menu():
             ("shots", "Shots")]
     import html as _html
     import json as _json
-    ing_name = {int(i["id"]): i.get("name", "?")
-                for i in storage.load("ingredients", [])}
+    _ings = storage.load("ingredients", [])
+    ing_name = {int(i["id"]): i.get("name", "?") for i in _ings}
+    ing_unit = {int(i["id"]): str(i.get("unit") or "ml").lower() for i in _ings}
+    _unit_lbl = {"ml": "ml", "g": "g", "stk": "Stück", "el": "EL", "tl": "TL"}
+
+    def _fmt_qty(iid, ml):
+        u = ing_unit.get(int(iid), "ml")
+        if u in ("", "ml"):
+            return ""
+        v = float(ml or 0)
+        s = (f"{v:.0f}" if v == int(v) else f"{v:.1f}").replace(".", ",")
+        return f"{s} {_unit_lbl.get(u, u)}"
     details = {}                                   # Rezept-Details fuer das Popup
     tabs = ""
     sections = ""
@@ -281,12 +299,19 @@ def menu():
                              quote=True)
             # Zutaten-Uebersicht fuer das Popup (Name + Anteil in %).
             ri = r.get("ingredients", [])
-            tot = sum(float(x.get("amount_ml", 0) or 0) for x in ri) or 1.0
-            parts = [{
-                "name": ing_name.get(int(x["ingredient_id"]), "?"),
-                "pct": round(float(x.get("amount_ml", 0) or 0) / tot * 100),
-                "manual": bool(x.get("manual")),
-            } for x in ri]
+            # Anteil nur aus flüssigen (ml-)Zutaten; Stück/g bekommen Mengenangabe
+            tot = sum(float(x.get("amount_ml", 0) or 0) for x in ri
+                      if ing_unit.get(int(x["ingredient_id"]), "ml") in ("", "ml")) or 1.0
+            parts = []
+            for x in ri:
+                iid = int(x["ingredient_id"])
+                counted = ing_unit.get(iid, "ml") not in ("", "ml")
+                parts.append({
+                    "name": ing_name.get(iid, "?"),
+                    "pct": 0 if counted else round(float(x.get("amount_ml", 0) or 0) / tot * 100),
+                    "qty": _fmt_qty(iid, x.get("amount_ml")) if counted else "",
+                    "manual": bool(x.get("manual")) or counted,
+                })
             details[r["id"]] = {
                 "name": r.get("name", ""), "desc": r.get("description", ""),
                 "abv": r.get("abv"), "image": r.get("image", ""),
@@ -386,7 +411,7 @@ var DETAILS = {_json.dumps(details, ensure_ascii=False)};
     if(!d.available) meta += "<span class='chip out'>zzt. nicht verfügbar</span>";
     var rows = (d.parts||[]).map(function(p){{
       if(p.manual || !p.pct)
-        return "<div class='row'><div class='nm'>"+esc(p.name)+"</div><div class='bar'></div><div class='pc deko'>Deko</div></div>";
+        return "<div class='row'><div class='nm'>"+esc(p.name)+"</div><div class='bar'></div><div class='pc deko'>"+(p.qty?esc(p.qty):"Deko")+"</div></div>";
       return "<div class='row'><div class='nm'>"+esc(p.name)+"</div>"+
              "<div class='bar'><i style='width:"+p.pct+"%'></i></div>"+
              "<div class='pc'>"+p.pct+"%</div></div>";
@@ -801,7 +826,10 @@ def api_levels_fill_all():
     ingredients = storage.load("ingredients", [])
     n = 0
     for ing in ingredients:
-        if ing.get("automatic") and float(ing.get("capacity_ml", 0) or 0) > 0:
+        unit = str(ing.get("unit") or "ml").lower()
+        # ml: nur gepumpte auffüllen; andere Einheiten (Deko) immer, wenn Max gesetzt
+        fillable = (ing.get("automatic") if unit in ("", "ml") else True)
+        if fillable and float(ing.get("capacity_ml", 0) or 0) > 0:
             ing["level_ml"] = float(ing["capacity_ml"])
             n += 1
     storage.save("ingredients", ingredients)

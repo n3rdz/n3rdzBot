@@ -60,6 +60,15 @@ def _index(items: list[dict]) -> dict[int, dict]:
     return {int(i["id"]): i for i in items}
 
 
+def _unit(ing: dict | None) -> str:
+    return str((ing or {}).get("unit") or "ml").lower()
+
+
+def _is_counted(ing: dict | None) -> bool:
+    """True = Stück/g/EL/TL (manuelle Deko), skaliert nicht und zählt nicht ins ml-Volumen."""
+    return _unit(ing) not in ("", "ml")
+
+
 def scale_recipe(recipe: dict, size_ml: float, strength: float = 1.0) -> list[dict]:
     """Skaliert die Rezeptzutaten auf die gewuenschte Gesamtgroesse.
 
@@ -68,24 +77,28 @@ def scale_recipe(recipe: dict, size_ml: float, strength: float = 1.0) -> list[di
     die Gesamtmenge bleibt konstant (alkoholfreie Zutaten gleichen aus).
     """
     ings = recipe.get("ingredients", [])
+    # Bezugsvolumen nur aus flüssigen (ml-)Zutaten; Stück/g skalieren nicht mit.
     base_total = float(recipe.get("base_volume_ml") or 0) or \
-        sum(float(i["amount_ml"]) for i in ings) or 1.0
+        sum(float(i["amount_ml"]) for i in ings if not i.get("counted")) or 1.0
     factor = float(size_ml) / base_total
 
     scaled = []
     for i in ings:
+        counted = bool(i.get("counted"))
+        amt = float(i["amount_ml"])
         scaled.append({
             "ingredient_id": int(i["ingredient_id"]),
-            "amount_ml": float(i["amount_ml"]) * factor,
-            "manual": bool(i.get("manual", False)),
-            "alcoholic": bool(i.get("alcoholic", False)),
+            "amount_ml": amt if counted else amt * factor,
+            "manual": bool(i.get("manual", False)) or counted,
+            "alcoholic": bool(i.get("alcoholic", False)) and not counted,
+            "counted": counted,
             "delayed": bool(i.get("delayed", False)),
             "instruction": str(i.get("instruction", "")),
         })
 
     if abs(strength - 1.0) > 1e-6:
         alc = [i for i in scaled if i["alcoholic"]]
-        non = [i for i in scaled if not i["alcoholic"]]
+        non = [i for i in scaled if not i["alcoholic"] and not i["counted"]]
         if alc and non:
             delta = 0.0
             for i in alc:
@@ -116,8 +129,10 @@ def build_plan(recipe: dict, size_ml: float, strength: float,
     # "alcoholic" pro Zutat aus dem Alkoholgehalt der Zutat ableiten, damit es
     # nicht doppelt gepflegt werden muss.
     enriched = {**recipe, "ingredients": [
-        {**i, "alcoholic": float((ing_by_id.get(int(i["ingredient_id"])) or {})
-                                 .get("abv", 0) or 0) > 0}
+        {**i,
+         "alcoholic": float((ing_by_id.get(int(i["ingredient_id"])) or {})
+                            .get("abv", 0) or 0) > 0,
+         "counted": _is_counted(ing_by_id.get(int(i["ingredient_id"])))}
         for i in recipe.get("ingredients", [])
     ]}
     scaled = scale_recipe(enriched, size_ml, strength)
@@ -191,9 +206,11 @@ def calc_abv(recipe: dict, ingredients: list[dict]) -> float:
     total = 0.0
     alcohol = 0.0
     for i in recipe.get("ingredients", []):
+        ing = ing_by_id.get(int(i["ingredient_id"]))
+        if _is_counted(ing):
+            continue   # Stück/g zählen nicht ins Flüssigvolumen/ABV
         amount = float(i["amount_ml"])
         total += amount
-        ing = ing_by_id.get(int(i["ingredient_id"]))
         if ing:
             alcohol += amount * float(ing.get("abv", 0) or 0) / 100.0
     if total <= 0:

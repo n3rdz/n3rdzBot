@@ -40,6 +40,20 @@ const CB = (() => {
     return t;
   }
 
+  // ---- Einheiten (ml = gepumpt/flüssig; g/Stück/EL/TL = manuelle Deko) ----
+  const UNITS = [["ml", "ml"], ["g", "g"], ["stk", "Stück"], ["el", "EL"], ["tl", "TL"]];
+  function unitOf(i) { const u = String((i && i.unit) || "ml").toLowerCase(); return UNITS.some(x => x[0] === u) ? u : "ml"; }
+  function unitLabel(u) { const f = UNITS.find(x => x[0] === u); return f ? f[1] : "ml"; }
+  function ingById(id) { return state.ingredients.find(x => Number(x.id) === Number(id)); }
+  function isCountedId(id) { return unitOf(ingById(id)) !== "ml"; }
+  // Menge einer Rezept-Position hübsch formatieren (ml evtl. skaliert, Stück/g nie skaliert)
+  function fmtAmt(id, ml, factor) {
+    const u = unitOf(ingById(id));
+    if (u === "ml") { const v = Math.round((ml || 0) * (factor == null ? 1 : factor)); return v < 1 ? "" : v + " ml"; }
+    const v = (ml || 0); const s = v.toLocaleString("de-DE", {maximumFractionDigits: 1});
+    return v <= 0 ? "" : s + " " + unitLabel(u);
+  }
+
   // Preis für ein Rezept bei einer Größe ermitteln (Hierarchie wie besprochen).
   // Bezahlung aktiv = ein Schalter (PayPal-Kassenmodus)
   function paymentOn() { return !!(state.payConfig && state.payConfig.enabled); }
@@ -219,15 +233,15 @@ const CB = (() => {
     $("#detailModal").hidden = false;
   }
   function renderIngList() {
-    const base = detail.ingredients.reduce((a, i) => a + i.amount_ml, 0) || 1;
+    // Bezugsvolumen nur aus flüssigen (ml-)Zutaten – Stück/g skalieren nicht mit
+    const base = detail.ingredients.reduce((a, i) => a + (isCountedId(i.ingredient_id) ? 0 : i.amount_ml), 0) || 1;
     const f = detailSize / base;
     const list = $("#ingList"); list.innerHTML = "";
     detail.ingredients.forEach(i => {
-      const manual = i.manual || !(state.ingredients.find(x => x.id === i.ingredient_id) || {automatic: true}).automatic;
-      let ml = i.amount_ml * f;
+      const manual = i.manual || isCountedId(i.ingredient_id) || !(ingById(i.ingredient_id) || {automatic: true}).automatic;
       list.appendChild(el(`<div class="ing-line ${manual ? "manual" : ""}">
         <span>${ingName(i.ingredient_id)}${manual ? " (manuell)" : ""}</span>
-        <span>${ml < 1 ? "" : Math.round(ml) + " ml"}</span></div>`));
+        <span>${fmtAmt(i.ingredient_id, i.amount_ml, isCountedId(i.ingredient_id) ? 1 : f)}</span></div>`));
     });
   }
   function closeDetail(){ $("#detailModal").hidden = true; detail = null; }
@@ -310,7 +324,7 @@ const CB = (() => {
       if (pi) {
         pi.innerHTML = "";
         (s.items || []).forEach(it => pi.appendChild(el(
-          `<div class="m ${it.done ? "done" : ""}">${it.done ? "✓" : "•"} ${it.name} (${it.amount_ml} ml)${it.delayed ? " – zum Schluss" : ""}</div>`)));
+          `<div class="m ${it.done ? "done" : ""}">${it.done ? "✓" : "•"} ${it.name} (${fmtAmt(it.ingredient_id, it.amount_ml, 1)})${it.delayed ? " – zum Schluss" : ""}</div>`)));
       }
       if (s.state === "done") {
         clearInterval(pollTimer);
@@ -319,8 +333,9 @@ const CB = (() => {
         const dl = $("#manualList"); dl.innerHTML = "";
         (s.manual || []).forEach(m => {
           // Hinweis hat Vorrang; sonst die (hochgerechnete) Menge zeigen.
+          const amt = fmtAmt(m.ingredient_id, m.amount_ml, 1);
           const detail = m.instruction ? " &ndash; " + m.instruction
-            : (m.amount_ml ? " (" + Math.round(m.amount_ml) + " ml)" : "");
+            : (amt ? " (" + amt + ")" : "");
           dl.appendChild(el(`<div class="m">+ ${m.name}${detail}</div>`));
         });
         (s.instructions || []).forEach(t => dl.appendChild(el(`<div class="m">${t}</div>`)));
@@ -635,8 +650,9 @@ const CB = (() => {
       toast(!hideOn ? "Nicht zapfbare Cocktails ausgeblendet" : "Alle Cocktails sichtbar"); load();
     };
     const setAll = el('<button class="btn primary">Alle Füllstände setzen</button>');
+    const showLvl = i => i.automatic || unitOf(i) !== "ml";
     setAll.onclick = async () => {
-      const items = state.ingredients.filter(i => i.automatic);
+      const items = state.ingredients.filter(showLvl);
       let n = 0;
       await Promise.all(items.map(i => {
         const inp = document.getElementById("lvl" + i.id);
@@ -656,13 +672,16 @@ const CB = (() => {
     btns.append(hideBtn, setAll, fillAll);
     head.appendChild(btns); p.appendChild(head);
     const tbl = el('<table><tr><th></th><th>Zutat</th><th>Stand</th><th></th><th></th></tr></table>');
-    state.ingredients.filter(i => i.automatic).forEach(i => {
-      const pct = i.capacity_ml ? Math.round(i.level_ml / i.capacity_ml * 100) : 0;
-      const low = i.level_ml < 100;
+    state.ingredients.filter(showLvl).forEach(i => {
+      const u = unitOf(i), lbl = unitLabel(u);
+      const cap = +i.capacity_ml || 0, lvl = +i.level_ml || 0;
+      const pct = cap ? Math.round(lvl / cap * 100) : 0;
+      const low = u === "ml" ? lvl < 100 : (cap ? lvl / cap < 0.2 : false);
+      const lvlTxt = u === "ml" ? Math.round(lvl) : lvl.toLocaleString("de-DE", {maximumFractionDigits: 1});
       const tr = elRow(`<tr><td class="thumbcell"></td><td>${i.name}</td>
         <td><div class="levelbar"><div class="f ${low ? "low" : ""}" style="width:${pct}%"></div></div>
-            <small>${Math.round(i.level_ml)}/${i.capacity_ml} ml</small></td>
-        <td><input class="sm" type="number" value="${Math.round(i.level_ml)}" id="lvl${i.id}"> ml</td>
+            <small>${lvlTxt}/${cap} ${lbl}</small></td>
+        <td><input class="sm" type="number" value="${lvlTxt}" id="lvl${i.id}"> ${lbl}</td>
         <td><button class="btn" style="padding:7px 12px">Setzen</button>
             <button class="btn primary" style="padding:7px 12px">Voll</button></td></tr>`);
       tr.querySelector(".thumbcell").appendChild(ingThumb(i));
@@ -748,10 +767,12 @@ const CB = (() => {
       </div>
       <label class="field" id="eiAbvWrap" ${alc ? "" : 'style="display:none"'}>
         Alkoholgehalt (% Vol)<input id="eiAbv" type="number" min="0" max="100" value="${i.abv || 40}"></label>
-      <label class="field">Behältergröße (ml, für Füllstand)
-        <input id="eiCap" type="number" value="${i.capacity_ml || 1000}"></label>
-      <label class="field">Preis pro Liter (€, optional - für Kostenstatistik)
-        <input id="eiPrice" type="number" step="0.01" value="${i.price_per_liter || 0}"></label>
+      <label class="field">Einheit
+        <select id="eiUnit">${UNITS.map(([k, t]) => `<option value="${k}" ${unitOf(i) === k ? "selected" : ""}>${t === k ? t : t + " (" + k + ")"}</option>`).join("")}</select></label>
+      <label class="field"><span id="eiCapLbl">Behältergröße (ml, für Füllstand)</span>
+        <input id="eiCap" type="number" value="${i.capacity_ml || (unitOf(i) === "ml" ? 1000 : 0)}"></label>
+      <label class="field"><span id="eiPriceLbl">Preis pro Liter (€, optional - für Kostenstatistik)</span>
+        <input id="eiPrice" type="number" step="0.01" value="${unitOf(i) === "ml" ? (i.price_per_liter || 0) : (i.price_per_unit || 0)}"></label>
       <label class="field">Bild
         <input id="eiImg" value="${i.image || ""}" placeholder="Dateiname oder hochladen"></label>
       <div class="btn-row" style="margin:4px 0 2px">
@@ -759,7 +780,7 @@ const CB = (() => {
         <button class="btn" id="eiUp">Bild hochladen</button>
       </div>
       <div class="ei-preview"><img id="eiImgPrev" alt="Vorschau"><span id="eiImgHint">Bild hochladen oder Dateinamen eintragen.</span></div>
-      <label class="field"><span><input type="checkbox" id="eiAuto" ${i.automatic !== false ? "checked" : ""}>
+      <label class="field" id="eiAutoWrap"><span><input type="checkbox" id="eiAuto" ${i.automatic !== false ? "checked" : ""}>
         Standardmäßig per Pumpe dosierbar (nicht für Eis/Deko)</span></label>
       <div class="btn-row">
         <button class="btn ghost" id="eiCancel">Abbrechen</button>
@@ -773,6 +794,20 @@ const CB = (() => {
     };
     node.querySelector("#eiAlc").onclick = () => { isAlc = true; refreshAlc(); };
     node.querySelector("#eiNon").onclick = () => { isAlc = false; refreshAlc(); };
+    // Einheit: Beschriftungen anpassen, Pumpen-Option bei Nicht-ml ausblenden
+    const unitSel = node.querySelector("#eiUnit");
+    const refreshUnit = () => {
+      const u = unitSel.value;
+      const lbl = unitLabel(u);
+      node.querySelector("#eiCapLbl").textContent = u === "ml"
+        ? "Behältergröße (ml, für Füllstand)" : `Bestand max (${lbl}, für Füllstand)`;
+      node.querySelector("#eiPriceLbl").textContent = u === "ml"
+        ? "Preis pro Liter (€, optional - für Kostenstatistik)" : `Preis pro ${lbl} (€, optional)`;
+      // Nur ml kann per Pumpe dosiert werden
+      node.querySelector("#eiAutoWrap").style.display = u === "ml" ? "" : "none";
+      if (u !== "ml") node.querySelector("#eiAuto").checked = false;
+    };
+    unitSel.onchange = refreshUnit; refreshUnit();
     // Live-Bildvorschau
     const eiInp = node.querySelector("#eiImg");
     const eiPrev = node.querySelector("#eiImgPrev");
@@ -801,10 +836,14 @@ const CB = (() => {
       const name = node.querySelector("#eiName").value.trim();
       if (!name) return toast("Name fehlt", true);
       const abv = isAlc ? (+node.querySelector("#eiAbv").value || 0) : 0;
-      const ing = {...i, name, abv, capacity_ml: +node.querySelector("#eiCap").value || 0,
-        price_per_liter: +node.querySelector("#eiPrice").value || 0,
+      const unit = node.querySelector("#eiUnit").value;
+      const price = +node.querySelector("#eiPrice").value || 0;
+      const ing = {...i, name, abv, unit,
+        capacity_ml: +node.querySelector("#eiCap").value || 0,
+        price_per_liter: unit === "ml" ? price : 0,
+        price_per_unit: unit === "ml" ? 0 : price,
         image: node.querySelector("#eiImg").value.trim(),
-        automatic: node.querySelector("#eiAuto").checked};
+        automatic: unit === "ml" ? node.querySelector("#eiAuto").checked : false};
       await post("/api/ingredients", {ingredient: ing});
       closeEditor(); toast("Gespeichert"); load();
     };
@@ -877,7 +916,7 @@ const CB = (() => {
       const opts = autoIngs.map(i => `<option value="${i.id}" ${i.id === part.ingredient_id ? "selected" : ""}>${i.name}${i.abv ? " (" + i.abv + "%)" : ""}</option>`).join("");
       const row = el(`<div class="part-row">
         <select class="p-ing">${opts}</select>
-        <input class="p-ml sm" type="number" value="${part.amount_ml}" style="width:70px"> ml
+        <input class="p-ml sm" type="number" value="${part.amount_ml}" style="width:70px"> <span class="p-unit">ml</span>
         <span class="p-cl" style="color:var(--muted);font-size:12px;white-space:nowrap" title="Standard-Shot: 4 cl = 40 ml"></span>
         <label class="mini"><input type="checkbox" class="p-man" ${part.manual ? "checked" : ""}> manuell (Gast)</label>
         <label class="mini"><input type="checkbox" class="p-del" ${part.delayed ? "checked" : ""}> erst am Ende</label>
@@ -887,7 +926,15 @@ const CB = (() => {
       // "manuell" und "erst am Ende" schließen sich sinnvoll nicht aus, aber
       // bei manuell ist der Startversatz egal.
       const mlInp = row.querySelector(".p-ml"), clOut = row.querySelector(".p-cl");
-      const updCl = () => { const v = +mlInp.value || 0; clOut.textContent = "= " + (v / 10).toLocaleString("de-DE", {maximumFractionDigits: 1}) + " cl"; };
+      const unitSpan = row.querySelector(".p-unit"), ingSel = row.querySelector(".p-ing"), manCb = row.querySelector(".p-man");
+      const updCl = () => {
+        const u = unitOf(ingById(+ingSel.value));
+        unitSpan.textContent = unitLabel(u);
+        if (u === "ml") { const v = +mlInp.value || 0; clOut.style.display = ""; clOut.textContent = "= " + (v / 10).toLocaleString("de-DE", {maximumFractionDigits: 1}) + " cl"; }
+        else { clOut.style.display = "none"; }
+      };
+      // Nicht-ml-Zutaten (Deko) werden immer manuell gegeben
+      ingSel.addEventListener("change", () => { if (unitOf(ingById(+ingSel.value)) !== "ml") manCb.checked = true; updCl(); });
       mlInp.addEventListener("input", updCl); updCl();
       row.querySelector(".p-rm").onclick = () => row.remove();
       partsBox.appendChild(row);

@@ -130,7 +130,8 @@ class PreparationManager:
 
         # Alle automatisch dosierten Zutaten einmal fuer die Anzeige setzen,
         # damit nicht nur eine (durch Ueberschreiben) sichtbar ist.
-        items = [{"name": it.ingredient_name, "amount_ml": round(it.amount_ml),
+        items = [{"name": it.ingredient_name, "ingredient_id": it.ingredient_id,
+                  "amount_ml": round(it.amount_ml),
                   "delayed": it.delayed, "done": False} for it in auto]
         self._set(items=items, message="Dosiere Zutaten …")
         idx_of = {id(it): n for n, it in enumerate(auto)}
@@ -187,8 +188,8 @@ class PreparationManager:
 
         if not self._stop.is_set():
             self._record_stat(plan)
-            manual = [{"name": m.ingredient_name, "amount_ml": m.amount_ml,
-                       "instruction": m.instruction}
+            manual = [{"name": m.ingredient_name, "ingredient_id": m.ingredient_id,
+                       "amount_ml": m.amount_ml, "instruction": m.instruction}
                       for m in plan.manual_items]
             self._set(state="done", progress=100.0, message="Fertig!",
                       manual=manual, instructions=plan.instructions)
