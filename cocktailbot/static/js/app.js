@@ -1528,8 +1528,10 @@ const CB = (() => {
       b.classList.toggle("primary", allOn);
     });
     recs.forEach(r => {
-      // Vorbelegung: gespeichertes Angebot (falls aktiv), sonst alle zapfbaren
-      const initOn = _off.enabled ? _offIds.has(Number(r.id)) : r.available;
+      // Vorbelegung: gespeicherte Auswahl, sobald es eine gibt – unabhängig davon,
+      // ob der Angebot-Schalter aktiv ist (man kann die Liste vorbereiten und
+      // trotzdem auf Karte/Display noch alles anbieten). Sonst alle zapfbaren.
+      const initOn = _offIds.size > 0 ? _offIds.has(Number(r.id)) : r.available;
       const thumb = r.image
         ? `<img src="/img/cocktail/${encodeURIComponent(r.image)}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none;background:#1a1e12" onerror="this.style.visibility='hidden'">`
         : `<div style="width:44px;height:44px;border-radius:8px;flex:none;background:${phBg(r.name)};display:flex;align-items:center;justify-content:center;font-weight:700">${(r.name || "?")[0]}</div>`;

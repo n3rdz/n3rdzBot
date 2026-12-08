@@ -3,6 +3,14 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.43.0] – 2026-12-08
+### Behoben
+- **Angebot-Auswahl bleibt erhalten:** Die Drink-Auswahl unter „Angebot &
+  Einkaufsliste" richtet sich jetzt nach der gespeicherten Auswahl – unabhängig
+  vom Schalter „Nur ausgewählte Drinks anbieten". So kann man die Einkaufsliste
+  vorbereiten und auf Karte/Display trotzdem noch alles anbieten. Nur ohne je
+  gespeicherte Auswahl sind alle zapfbaren vorausgewählt.
+
 ## [1.42.0] – 2026-12-08
 ### Behoben (Sicherheit)
 - **Pumpen „aktiv": kleinere Klickfläche.** Bisher reagierte die ganze Zeilenbreite
