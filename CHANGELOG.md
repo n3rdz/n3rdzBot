@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.42.0] – 2026-12-08
+### Behoben (Sicherheit)
+- **Pumpen „aktiv": kleinere Klickfläche.** Bisher reagierte die ganze Zeilenbreite
+  der Karte auf Klicks, sodass ein Fehltipp die Pumpe (Active-Low-Relais) umschalten
+  konnte. Jetzt schalten nur noch die Checkbox und ihr Text direkt daneben.
+
 ## [1.41.0] – 2026-12-08
 ### Geändert
 - **Rezepte-Reihenfolge je Kategorie:** Die Rezeptliste ist nach Cocktails /
