@@ -783,7 +783,8 @@ const CB = (() => {
     const km = kind === "ingredients" ? "ingredients" : "cocktails";
     const m = el(`<div class="modal" style="z-index:1200;display:flex;align-items:center;justify-content:center;position:fixed;inset:0;background:rgba(0,0,0,.6)">
       <div class="sheet" style="background:var(--card,#151a0d);border:1px solid var(--line,#2a3018);border-radius:16px;width:min(560px,94vw);max-height:88vh;overflow:auto;padding:16px">
-        <h2 style="font-size:19px;margin:0 0 10px">Bild von TheCocktailDB</h2>
+        <h2 style="font-size:19px;margin:0 0 4px">Bild suchen (Openverse)</h2>
+        <p style="color:var(--muted);font-size:12px;margin:0 0 10px">Offen lizenzierte Bilder (CC). Für öffentliche Nutzung bitte Lizenz/Urheber beachten.</p>
         <div class="btn-row" style="margin-bottom:10px;display:flex;gap:8px">
           <input id="tcq" style="flex:1;padding:9px 11px;border-radius:9px;border:1px solid var(--line,#2a3018);background:#0c0f07;color:inherit" value="${(query||"").replace(/"/g,"&quot;")}" placeholder="Suchbegriff">
           <button class="btn primary" id="tcGo">Suchen</button>
@@ -805,9 +806,11 @@ const CB = (() => {
       if (!r.results.length) { msg.textContent = "Nichts gefunden."; return; }
       msg.textContent = "";
       r.results.forEach(it => {
+        const sub = [it.by, it.license].filter(Boolean).join(" · ");
         const c = el(`<div style="cursor:pointer;border:1px solid var(--line,#2a3018);border-radius:10px;overflow:hidden;background:#11150b">
           <img src="${it.thumb}" alt="" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block" onerror="this.style.opacity=.2">
-          <div style="padding:5px 7px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${it.name}</div></div>`);
+          <div style="padding:5px 7px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${it.name}</div>
+          ${sub ? '<div style="padding:0 7px 6px;font-size:10px;color:var(--muted);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+sub+'</div>' : ''}</div>`);
         c.onclick = async () => {
           msg.textContent = "Lade Bild …";
           let ir; try { ir = await post("/api/image/import", {kind: km, name: (query || it.name), url: (it.full || it.thumb)}); } catch (e) { ir = {ok: false}; }
@@ -845,7 +848,7 @@ const CB = (() => {
         <input type="file" id="eiFile" accept="image/png,image/jpeg,image/webp,image/gif" style="flex:1;min-width:0">
         <button class="btn" id="eiUp">Bild hochladen</button>
       </div>
-      <div class="btn-row" style="margin:0 0 2px"><button class="btn ghost" id="eiTcdb" style="width:100%">🔎 Bild von TheCocktailDB</button></div>
+      <div class="btn-row" style="margin:0 0 2px"><button class="btn ghost" id="eiTcdb" style="width:100%">🔎 Bild online suchen (Openverse)</button></div>
       <div class="ei-preview"><img id="eiImgPrev" alt="Vorschau"><span id="eiImgHint">Bild hochladen oder Dateinamen eintragen.</span></div>
       <label class="field" id="eiAutoWrap"><span><input type="checkbox" id="eiAuto" ${i.automatic !== false ? "checked" : ""}>
         Standardmäßig per Pumpe dosierbar (nicht für Eis/Deko)</span></label>
@@ -983,7 +986,7 @@ const CB = (() => {
         <input type="file" id="erFile" accept="image/png,image/jpeg,image/webp,image/gif" style="flex:1;min-width:0">
         <button class="btn" id="erUp">Bild hochladen</button>
       </div>
-      <div class="btn-row" style="margin:0 0 2px"><button class="btn ghost" id="erTcdb" style="width:100%">🔎 Bild von TheCocktailDB</button></div>
+      <div class="btn-row" style="margin:0 0 2px"><button class="btn ghost" id="erTcdb" style="width:100%">🔎 Bild online suchen (Openverse)</button></div>
       <div class="er-preview"><img id="erImgPrev" alt="Vorschau"><span id="erImgHint">Bild hochladen oder Dateinamen eintragen.</span></div>
       <h3 style="margin:16px 0 6px">Zutaten</h3>
       <div id="erParts"></div>

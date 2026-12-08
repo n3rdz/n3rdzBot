@@ -3,6 +3,14 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.51.0] – 2026-12-08
+### Geändert
+- **Bildsuche jetzt über Openverse** statt TheCocktailDB: offene CC-Mediensuche
+  (u. a. Flickr/Wikimedia, 600 Mio.+ Bilder, kein API-Key). Deutlich mehr Treffer.
+  Urheber und Lizenz werden je Treffer angezeigt; Download läuft serverseitig nur
+  über api.openverse.org und wird lokal gespeichert. Button heißt jetzt
+  „🔎 Bild online suchen (Openverse)". Für öffentliche Nutzung Lizenz/Urheber beachten.
+
 ## [1.50.0] – 2026-12-08
 ### Neu
 - **Bilder von TheCocktailDB:** Im Rezept- und im Zutaten-Editor gibt es den Button
