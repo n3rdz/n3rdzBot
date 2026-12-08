@@ -1172,11 +1172,19 @@ const CB = (() => {
       const cost = r ? (r.cost_eur || 0) * n : 0; totalCost += cost;
       return `<div class="kv"><span>${r ? r.name : "#" + id}</span><b>${n}x${cost ? " · " + cost.toFixed(2) + " €" : ""}</b></div>`;
     }).join("") || '<p style="color:var(--muted)">Noch keine Zubereitungen.</p>';
+    // Finanzen: Einnahmen = tatsächlich bezahlt; Kosten = über die Zeit aufsummiert
+    // (Fallback auf Schätzung aus per_recipe, falls noch nichts aufsummiert wurde).
+    const revenue = +s.revenue_eur || 0;
+    const costShown = (+s.cost_eur > 0) ? +s.cost_eur : totalCost;
+    const profit = revenue - costShown;
+    const eur = (v) => v.toLocaleString("de-DE", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " €";
     w.appendChild(el(`<div class="panel"><h3>Statistik</h3>
       <div class="kv"><span>Zubereitungen gesamt</span><b>${s.total || 0}</b></div>
       <div class="kv"><span>Ausgegebene Menge</span><b>${Math.round((s.volume_ml || 0) / 10) / 100} l</b></div>
-      <div class="kv"><span>Zutatenkosten gesamt</span><b>${totalCost.toFixed(2)} €</b></div>
-      <p style="color:var(--muted);font-size:13px">Kosten nur, wenn bei den Zutaten ein Preis pro Liter hinterlegt ist.</p></div>`));
+      <div class="kv"><span>Einnahmen (bezahlt)</span><b>${eur(revenue)}${s.paid_count ? " · " + s.paid_count + "x" : ""}</b></div>
+      <div class="kv"><span>Zutatenkosten gesamt</span><b>${eur(costShown)}</b></div>
+      <div class="kv"><span>Gewinn (Einnahmen − Kosten)</span><b style="color:${profit >= 0 ? "var(--accent)" : "#ff5a4d"}">${eur(profit)}</b></div>
+      <p style="color:var(--muted);font-size:13px">Einnahmen zählen nur bezahlte Bestellungen (PayPal). Kosten brauchen einen Preis bei den Zutaten; frühere Zubereitungen ohne erfassten Preis fehlen ggf.</p></div>`));
 
     // Zeitverlauf
     let mode = "hour";

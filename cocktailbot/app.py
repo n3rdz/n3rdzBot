@@ -606,7 +606,7 @@ def api_pay_create():
     alcohol_g = round(size_ml * (abv / 100.0) * 0.789, 1)
     meta = {"recipe_id": recipe_id, "size_ml": size_ml, "strength": strength,
             "recipe_name": recipe.get("name", "Cocktail"), "volume_ml": size_ml,
-            "alcohol_g": alcohol_g}
+            "alcohol_g": alcohol_g, "price": float(price or 0)}
     if not price or price <= 0:
         return jsonify({"ok": True, "free": True})  # gratis -> keine Zahlung
     cur = (get_settings().get("prices", {}) or {}).get("currency_code", "EUR")
@@ -729,7 +729,20 @@ def api_pay_prepare():
         return jsonify({"ok": False, "error": "Keine gueltige, bezahlte Bestellung"}), 402
     result = prep.start_prepare(int(meta["recipe_id"]), float(meta["size_ml"]),
                                 float(meta["strength"]))
+    # Einnahme erst verbuchen, wenn die Zubereitung wirklich startet
+    if result.get("ok"):
+        _add_revenue(float(meta.get("price", 0) or 0))
     return jsonify(result), (200 if result.get("ok") else 409)
+
+
+def _add_revenue(amount: float):
+    """Bezahlte Einnahme in die Statistik schreiben."""
+    if amount <= 0:
+        return
+    stats = storage.load("stats", {})
+    stats["revenue_eur"] = round(float(stats.get("revenue_eur", 0)) + amount, 2)
+    stats["paid_count"] = int(stats.get("paid_count", 0)) + 1
+    storage.save("stats", stats)
 
 
 # --- Webhook: Cocktail per URL ausloesen ---------------------------------

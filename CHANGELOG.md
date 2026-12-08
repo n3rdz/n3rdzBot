@@ -3,6 +3,14 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.45.0] – 2026-12-08
+### Neu
+- **Einnahmen & Gewinn in der Statistik:** Bezahlte Bestellungen (PayPal) werden
+  als Einnahmen erfasst, jede Zubereitung bucht ihre Zutatenkosten mit. Die
+  Statistik zeigt jetzt Einnahmen, Zutatenkosten gesamt und Gewinn
+  (Einnahmen − Kosten, grün/rot). Ältere Zubereitungen ohne erfassten Preis
+  fehlen in der Kostensumme.
+
 ## [1.44.0] – 2026-12-08
 ### Neu
 - **Einkaufsliste als PDF per Mail:** Beim Mailversand hängt jetzt ein sauberes

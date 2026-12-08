@@ -213,6 +213,20 @@ class PreparationManager:
             if self._leds:
                 self._leds.ready()
 
+    def _plan_cost(self, plan: Plan) -> float:
+        """Zutatenkosten eines (skalierten) Plans: ml über €/L, Stück/g über €/Einheit."""
+        ing_by_id = {int(i["id"]): i for i in storage.load("ingredients", [])}
+        total = 0.0
+        for it in plan.items:
+            ing = ing_by_id.get(int(it.ingredient_id)) or {}
+            amt = float(it.amount_ml or 0)
+            unit = str(ing.get("unit") or "ml").lower()
+            if unit in ("", "ml"):
+                total += amt / 1000.0 * float(ing.get("price_per_liter", 0) or 0)
+            else:
+                total += amt * float(ing.get("price_per_unit", 0) or 0)
+        return total
+
     def _record_stat(self, plan: Plan):
         stats = storage.load("stats", {"total": 0, "per_recipe": {}, "volume_ml": 0})
         stats["total"] = int(stats.get("total", 0)) + 1
@@ -220,10 +234,14 @@ class PreparationManager:
         stats.setdefault("per_recipe", {})
         stats["per_recipe"][key] = int(stats["per_recipe"].get(key, 0)) + 1
         stats["volume_ml"] = round(float(stats.get("volume_ml", 0)) + plan.size_ml, 1)
+        # Zutatenkosten dieses Drinks (Ausgaben) aufsummieren
+        cost = self._plan_cost(plan)
+        stats["cost_eur"] = round(float(stats.get("cost_eur", 0)) + cost, 2)
         # Einzelereignis mit Zeitstempel fuer den Zeitverlauf (begrenzte Laenge).
         events = stats.setdefault("events", [])
         events.append({"t": int(time.time()), "id": plan.recipe_id,
-                       "ml": round(float(plan.size_ml), 1)})
+                       "ml": round(float(plan.size_ml), 1),
+                       "cost": round(cost, 3)})
         if len(events) > 5000:
             del events[:len(events) - 5000]
         storage.save("stats", stats)
