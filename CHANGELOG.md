@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.41.0] – 2026-12-08
+### Geändert
+- **Rezepte-Reihenfolge je Kategorie:** Die Rezeptliste ist nach Cocktails /
+  Alkoholfrei / Shots gruppiert; die ▲▼-Pfeile sortieren nur noch innerhalb der
+  Kategorie (passend zu den Kopf-Reitern) statt global über alle Kategorien.
+
 ## [1.40.0] – 2026-12-08
 ### Behoben
 - **Einkaufsliste rechnet mit Einheiten:** Deko (Stück/g/EL/TL) wird jetzt in ihrer

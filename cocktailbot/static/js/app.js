@@ -854,29 +854,45 @@ const CB = (() => {
   function settingsRecipes() {
     const w = el('<div></div>'); w.appendChild(backTile());
     const p = el('<div class="panel"><h3>Rezepte</h3><p style="color:var(--muted)">Rezept antippen zum Bearbeiten. Pfeile ändern die eigene Reihenfolge (nur bei Sortierung „Eigene Reihenfolge" sichtbar). Bild: Dateiname in static/images/cocktails/.</p></div>');
-    const tbl = el('<table><tr><th>#</th><th>Bild</th><th>Name</th><th>Kategorie</th><th>Zutaten</th><th></th></tr></table>');
-    // in gespeicherter Reihenfolge anzeigen
-    const ordered = sortRecipes(state.recipes.filter(() => true)).sort((a,b)=>(a.sort_order??0)-(b.sort_order??0));
+    const tbl = el('<table><tr><th>#</th><th>Bild</th><th>Name</th><th>Zutaten</th><th></th></tr></table>');
+    // in gespeicherter Reihenfolge anzeigen, aber nach Kategorie gruppiert
+    const ordered = [...state.recipes].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
     const ids = ordered.map(r => r.id);
+    // Pfeile tauschen nur mit dem Nachbarn DERSELBEN Kategorie
     const move = async (id, dir) => {
-      const i = ids.indexOf(id), j = i + dir;
-      if (j < 0 || j >= ids.length) return;
+      const r = ordered.find(x => x.id === id); if (!r) return;
+      const cat = r.category || "cocktails";
+      const sameCat = ordered.filter(x => (x.category || "cocktails") === cat);
+      const pos = sameCat.findIndex(x => x.id === id), npos = pos + dir;
+      if (npos < 0 || npos >= sameCat.length) return;
+      const i = ids.indexOf(id), j = ids.indexOf(sameCat[npos].id);
       [ids[i], ids[j]] = [ids[j], ids[i]];
       await post("/api/recipes/order", {order: ids}); load();
     };
-    ordered.forEach((r, idx) => {
-      const tr = elRow(`<tr><td style="white-space:nowrap">
-          <button class="btn ghost up" style="padding:2px 8px">▲</button>
-          <button class="btn ghost dn" style="padding:2px 8px">▼</button></td>
-        <td>${r.image ? `<img class="rthumb" src="/img/cocktail/${encodeURIComponent(r.image)}" onerror="this.style.visibility='hidden'">` : '<span class="rthumb rthumb-empty">—</span>'}</td>
-        <td style="cursor:pointer" class="rname">${r.name}</td><td>${r.category}</td>
-        <td>${r.ingredients.length}</td>
-        <td><button class="btn danger rm" style="padding:6px 12px">x</button></td></tr>`);
-      tr.querySelector(".rname").onclick = () => editRecipe(r);
-      tr.querySelector(".up").onclick = () => move(r.id, -1);
-      tr.querySelector(".dn").onclick = () => move(r.id, +1);
-      tr.querySelector(".rm").onclick = async (e) => { e.stopPropagation(); if (confirm("Rezept löschen?")) { await fetch("/api/recipes/" + r.id, {method: "DELETE"}); load(); } };
-      tbl.appendChild(tr);
+    const CATS = [["cocktails", "Cocktails"], ["alkoholfrei", "Alkoholfrei"], ["shots", "Shots"]];
+    const catOrder = CATS.map(c => c[0]);
+    // bekannte Kategorien in fester Reihenfolge, unbekannte hinten dran
+    const groups = [...CATS];
+    ordered.forEach(r => { const c = r.category || "cocktails"; if (!catOrder.includes(c) && !groups.some(g => g[0] === c)) groups.push([c, c]); });
+    groups.forEach(([ckey, clabel]) => {
+      const items = ordered.filter(r => (r.category || "cocktails") === ckey);
+      if (!items.length) return;
+      tbl.appendChild(el(`<tr class="cat-head"><td colspan="5" style="padding-top:14px;color:var(--muted);font-weight:700;border:0">${clabel}</td></tr>`));
+      items.forEach((r, idx) => {
+        const first = idx === 0, last = idx === items.length - 1;
+        const tr = elRow(`<tr><td style="white-space:nowrap">
+            <button class="btn ghost up" style="padding:2px 8px;${first ? "visibility:hidden" : ""}">▲</button>
+            <button class="btn ghost dn" style="padding:2px 8px;${last ? "visibility:hidden" : ""}">▼</button></td>
+          <td>${r.image ? `<img class="rthumb" src="/img/cocktail/${encodeURIComponent(r.image)}" onerror="this.style.visibility='hidden'">` : '<span class="rthumb rthumb-empty">—</span>'}</td>
+          <td style="cursor:pointer" class="rname">${r.name}</td>
+          <td>${r.ingredients.length}</td>
+          <td><button class="btn danger rm" style="padding:6px 12px">x</button></td></tr>`);
+        tr.querySelector(".rname").onclick = () => editRecipe(r);
+        tr.querySelector(".up").onclick = () => move(r.id, -1);
+        tr.querySelector(".dn").onclick = () => move(r.id, +1);
+        tr.querySelector(".rm").onclick = async (e) => { e.stopPropagation(); if (confirm("Rezept löschen?")) { await fetch("/api/recipes/" + r.id, {method: "DELETE"}); load(); } };
+        tbl.appendChild(tr);
+      });
     });
     p.appendChild(tbl);
     const add = el('<button class="btn primary big">+ Neues Rezept</button>');
