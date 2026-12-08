@@ -3,6 +3,14 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.50.0] – 2026-12-08
+### Neu
+- **Bilder von TheCocktailDB:** Im Rezept- und im Zutaten-Editor gibt es den Button
+  „🔎 Bild von TheCocktailDB". Er sucht per Name, zeigt Treffer als Vorschau, und das
+  gewählte Bild wird **serverseitig heruntergeladen und lokal gespeichert**
+  (static/images/cocktails bzw. ingredients) – funktioniert danach offline im Kiosk.
+  Der Pi lädt nur von thecocktaildb.com.
+
 ## [1.49.0] – 2026-12-08
 ### Neu
 - **Pi herunterfahren im versteckten Menü:** Das Menü (Versionsnummer 5 s halten)

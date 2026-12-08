@@ -778,6 +778,50 @@ const CB = (() => {
   function openEditor(node) { const s = $("#editSheet"); s.innerHTML = ""; s.appendChild(node); $("#editModal").hidden = false; }
   function closeEditor() { $("#editModal").hidden = true; }
 
+  // Bild von TheCocktailDB suchen & lokal übernehmen (Rezepte + Zutaten)
+  function tcdbImagePicker(kind, query, onPick) {
+    const km = kind === "ingredients" ? "ingredients" : "cocktails";
+    const m = el(`<div class="modal" style="z-index:1200;display:flex;align-items:center;justify-content:center;position:fixed;inset:0;background:rgba(0,0,0,.6)">
+      <div class="sheet" style="background:var(--card,#151a0d);border:1px solid var(--line,#2a3018);border-radius:16px;width:min(560px,94vw);max-height:88vh;overflow:auto;padding:16px">
+        <h2 style="font-size:19px;margin:0 0 10px">Bild von TheCocktailDB</h2>
+        <div class="btn-row" style="margin-bottom:10px;display:flex;gap:8px">
+          <input id="tcq" style="flex:1;padding:9px 11px;border-radius:9px;border:1px solid var(--line,#2a3018);background:#0c0f07;color:inherit" value="${(query||"").replace(/"/g,"&quot;")}" placeholder="Suchbegriff">
+          <button class="btn primary" id="tcGo">Suchen</button>
+        </div>
+        <div id="tcRes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px"></div>
+        <div id="tcMsg" style="color:var(--muted);font-size:13px;margin-top:10px"></div>
+        <div class="btn-row" style="margin-top:14px"><button class="btn ghost" id="tcClose">Schließen</button></div>
+      </div></div>`);
+    document.body.appendChild(m);
+    const close = () => m.remove();
+    m.querySelector("#tcClose").onclick = close;
+    m.onclick = (e) => { if (e.target === m) close(); };
+    const res = m.querySelector("#tcRes"), msg = m.querySelector("#tcMsg");
+    const search = async () => {
+      const q = m.querySelector("#tcq").value.trim(); if (!q) return;
+      res.innerHTML = ""; msg.textContent = "Suche …";
+      let r; try { r = await fetch("/api/image/search?kind=" + km + "&q=" + encodeURIComponent(q)).then(x => x.json()); } catch (e) { r = {ok: false, error: "Netzwerkfehler"}; }
+      if (!r.ok) { msg.textContent = r.error || "Fehler"; return; }
+      if (!r.results.length) { msg.textContent = "Nichts gefunden."; return; }
+      msg.textContent = "";
+      r.results.forEach(it => {
+        const c = el(`<div style="cursor:pointer;border:1px solid var(--line,#2a3018);border-radius:10px;overflow:hidden;background:#11150b">
+          <img src="${it.thumb}" alt="" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block" onerror="this.style.opacity=.2">
+          <div style="padding:5px 7px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${it.name}</div></div>`);
+        c.onclick = async () => {
+          msg.textContent = "Lade Bild …";
+          let ir; try { ir = await post("/api/image/import", {kind: km, name: (query || it.name), url: (it.full || it.thumb)}); } catch (e) { ir = {ok: false}; }
+          if (ir && ir.ok) { onPick(ir.image); close(); toast("Bild übernommen – jetzt Speichern"); }
+          else { msg.textContent = (ir && ir.error) || "Import fehlgeschlagen"; }
+        };
+        res.appendChild(c);
+      });
+    };
+    m.querySelector("#tcGo").onclick = search;
+    m.querySelector("#tcq").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); search(); } });
+    if (query) search();
+  }
+
   function editIngredient(i) {
     const alc = (i.abv || 0) > 0;
     const node = el(`<div>
@@ -801,6 +845,7 @@ const CB = (() => {
         <input type="file" id="eiFile" accept="image/png,image/jpeg,image/webp,image/gif" style="flex:1;min-width:0">
         <button class="btn" id="eiUp">Bild hochladen</button>
       </div>
+      <div class="btn-row" style="margin:0 0 2px"><button class="btn ghost" id="eiTcdb" style="width:100%">🔎 Bild von TheCocktailDB</button></div>
       <div class="ei-preview"><img id="eiImgPrev" alt="Vorschau"><span id="eiImgHint">Bild hochladen oder Dateinamen eintragen.</span></div>
       <label class="field" id="eiAutoWrap"><span><input type="checkbox" id="eiAuto" ${i.automatic !== false ? "checked" : ""}>
         Standardmäßig per Pumpe dosierbar (nicht für Eis/Deko)</span></label>
@@ -853,6 +898,8 @@ const CB = (() => {
       if (r.ok) { eiInp.value = r.image; eiPrev.src = "/img/ingredient/" + encodeURIComponent(r.image) + "?t=" + Date.now(); eiPrev.style.display = "block"; eiHint.style.display = "none"; toast("Bild hochgeladen – jetzt Speichern"); }
       else toast(r.error || "Upload fehlgeschlagen", true);
     };
+    node.querySelector("#eiTcdb").onclick = () =>
+      tcdbImagePicker("ingredients", node.querySelector("#eiName").value.trim(), (img) => { eiInp.value = img; eiUpdate(); });
     node.querySelector("#eiCancel").onclick = closeEditor;
     node.querySelector("#eiSave").onclick = async () => {
       const name = node.querySelector("#eiName").value.trim();
@@ -936,6 +983,7 @@ const CB = (() => {
         <input type="file" id="erFile" accept="image/png,image/jpeg,image/webp,image/gif" style="flex:1;min-width:0">
         <button class="btn" id="erUp">Bild hochladen</button>
       </div>
+      <div class="btn-row" style="margin:0 0 2px"><button class="btn ghost" id="erTcdb" style="width:100%">🔎 Bild von TheCocktailDB</button></div>
       <div class="er-preview"><img id="erImgPrev" alt="Vorschau"><span id="erImgHint">Bild hochladen oder Dateinamen eintragen.</span></div>
       <h3 style="margin:16px 0 6px">Zutaten</h3>
       <div id="erParts"></div>
@@ -1005,6 +1053,8 @@ const CB = (() => {
       if (r2.ok) { imgInp.value = r2.image; imgPrev.src = "/img/cocktail/" + encodeURIComponent(r2.image) + "?t=" + Date.now(); imgPrev.style.display = "block"; imgHint.style.display = "none"; toast("Bild hochgeladen – jetzt Speichern"); }
       else toast(r2.error || "Upload fehlgeschlagen", true);
     };
+    node.querySelector("#erTcdb").onclick = () =>
+      tcdbImagePicker("cocktails", node.querySelector("#erName").value.trim(), (img) => { imgInp.value = img; imgPrev.src = "/img/cocktail/" + encodeURIComponent(img) + "?t=" + Date.now(); imgPrev.style.display = "block"; imgHint.style.display = "none"; });
     node.querySelector("#erCancel").onclick = closeEditor;
     node.querySelector("#erSave").onclick = async () => {
       const name = node.querySelector("#erName").value.trim();

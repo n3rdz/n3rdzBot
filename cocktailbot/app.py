@@ -1069,6 +1069,94 @@ def api_upload_image(kind):
     return jsonify({"ok": True, "image": name})
 
 
+# --- Bilder von TheCocktailDB holen (serverseitig, lokal gespeichert) -------
+import urllib.request as _urlreq            # noqa: E402
+import urllib.parse as _urlparse            # noqa: E402
+
+_TCDB_API = "https://www.thecocktaildb.com/api/json/v1/1/"
+_TCDB_HOSTS = ("thecocktaildb.com", "www.thecocktaildb.com")
+_CT_EXT = {"image/jpeg": ".jpg", "image/jpg": ".jpg", "image/png": ".png",
+           "image/webp": ".webp", "image/gif": ".gif"}
+
+
+def _tcdb_get(url: str, timeout: int = 12):
+    """Holt eine URL von TheCocktailDB mit kurzem Timeout. Gibt (bytes, content_type)."""
+    req = _urlreq.Request(url, headers={"User-Agent": "n3rdzBot/1.0 (CocktailBot)"})
+    with _urlreq.urlopen(req, timeout=timeout) as resp:
+        return resp.read(), (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+
+
+@app.get("/api/image/search")
+def api_image_search():
+    """Sucht Bilder bei TheCocktailDB. kind=cocktails|ingredients, q=Suchbegriff.
+    Liefert Kandidaten [{name, thumb}] (thumb = Vorschau-URL bei TheCocktailDB)."""
+    kind = request.args.get("kind", "cocktails")
+    q = (request.args.get("q") or "").strip()
+    if kind not in ("cocktails", "ingredients"):
+        return jsonify({"ok": False, "error": "Ungültiger Typ"}), 400
+    if not q:
+        return jsonify({"ok": False, "error": "Suchbegriff fehlt"}), 400
+    try:
+        if kind == "cocktails":
+            raw, _ = _tcdb_get(_TCDB_API + "search.php?s=" + _urlparse.quote(q))
+            data = _json.loads(raw or b"{}")
+            out = [{"name": d.get("strDrink", ""), "thumb": d.get("strDrinkThumb", "")}
+                   for d in (data.get("drinks") or []) if d.get("strDrinkThumb")]
+            return jsonify({"ok": True, "results": out[:12]})
+        # Zutaten: kanonischen Namen holen, Bild-URL aus dem Namen bilden
+        raw, _ = _tcdb_get(_TCDB_API + "search.php?i=" + _urlparse.quote(q))
+        data = _json.loads(raw or b"{}")
+        names = [i.get("strIngredient", "") for i in (data.get("ingredients") or []) if i.get("strIngredient")]
+        if not names:
+            names = [q]   # Rohbegriff als Versuch
+        out = []
+        for nm in names[:6]:
+            base = "https://www.thecocktaildb.com/images/ingredients/" + _urlparse.quote(nm)
+            out.append({"name": nm, "thumb": base + "-Medium.png", "full": base + ".png"})
+        return jsonify({"ok": True, "results": out})
+    except Exception as e:
+        return jsonify({"ok": False, "error": "TheCocktailDB nicht erreichbar: " + str(e)}), 502
+
+
+@app.post("/api/image/import")
+def api_image_import():
+    """Lädt ein Bild von TheCocktailDB herunter und speichert es lokal.
+    Body: {kind, name, url}. Nur URLs von thecocktaildb.com sind erlaubt."""
+    data = request.get_json(silent=True) or {}
+    kind = data.get("kind", "cocktails")
+    name = (data.get("name") or "").strip()
+    url = (data.get("url") or "").strip()
+    if kind not in ("cocktails", "ingredients"):
+        return jsonify({"ok": False, "error": "Ungültiger Typ"}), 400
+    p = _urlparse.urlparse(url)
+    if p.scheme != "https" or p.hostname not in _TCDB_HOSTS:
+        return jsonify({"ok": False, "error": "Nur Bilder von thecocktaildb.com erlaubt."}), 400
+    try:
+        raw, ct = _tcdb_get(url)
+    except Exception as e:
+        # Für Zutaten: volle Auflösung scheitert evtl. -> auf -Medium ausweichen
+        return jsonify({"ok": False, "error": "Download fehlgeschlagen: " + str(e)}), 502
+    if not raw:
+        return jsonify({"ok": False, "error": "Leere Antwort"}), 502
+    ext = _CT_EXT.get(ct) or os.path.splitext(p.path)[1].lower()
+    if ext not in _IMG_EXTS:
+        ext = ".png"
+    folder = os.path.join(_PKG_DIR, "static", "images", kind)
+    os.makedirs(folder, exist_ok=True)
+    stem = _slugify(name or os.path.splitext(os.path.basename(p.path))[0])
+    for e in _IMG_EXTS:                       # alte Varianten mit gleichem Stamm weg
+        old = os.path.join(folder, stem + e)
+        if os.path.isfile(old):
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+    fname = stem + ext
+    with open(os.path.join(folder, fname), "wb") as fh:
+        fh.write(raw)
+    return jsonify({"ok": True, "image": fname})
+
+
 # --- Marke: Name + optionales Logo im Header ----------------------------
 BRAND_DEFAULT_NAME = "n3rdz CocktailBot"
 BRAND_NAME_MAXLEN = 24
