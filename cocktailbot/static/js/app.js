@@ -40,6 +40,27 @@ const CB = (() => {
     return t;
   }
 
+  // ---- Akzentfarbe (Default: Neongrün) ----
+  const ACCENT_DEFAULT = "#c6ff00";
+  function normHex(v) {
+    let h = String(v || "").trim();
+    if (/^[0-9a-f]{6}$/i.test(h) || /^[0-9a-f]{3}$/i.test(h)) h = "#" + h;
+    if (/^#[0-9a-f]{3}$/i.test(h)) h = "#" + h.slice(1).split("").map(c => c + c).join("");
+    return /^#[0-9a-f]{6}$/i.test(h) ? h.toLowerCase() : null;
+  }
+  function accentDim(hex) {
+    const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const d = x => Math.round(x * 0.58).toString(16).padStart(2, "0");
+    return "#" + d(r) + d(g) + d(b);
+  }
+  function setAccentVars(hex) {
+    const h = normHex(hex) || ACCENT_DEFAULT;
+    const root = document.documentElement;
+    root.style.setProperty("--accent", h);
+    root.style.setProperty("--accent-dim", accentDim(h));
+  }
+  function applyAccent() { setAccentVars((state.settings && state.settings.accent_color) || ACCENT_DEFAULT); }
+
   // ---- Einheiten (ml = gepumpt/flüssig; g/Stück/EL/TL = manuelle Deko) ----
   const UNITS = [["ml", "ml"], ["g", "g"], ["stk", "Stück"], ["el", "EL"], ["tl", "TL"]];
   function unitOf(i) { const u = String((i && i.unit) || "ml").toLowerCase(); return UNITS.some(x => x[0] === u) ? u : "ml"; }
@@ -81,6 +102,7 @@ const CB = (() => {
     state = await api("/api/state");
     try { state.payConfig = await api("/api/pay/config"); } catch { state.payConfig = {enabled: false}; }
     document.body.classList.toggle("kiosk", !!state.kiosk);
+    applyAccent();   // gespeicherte Akzentfarbe anwenden
     $("#mockBadge").className = "status-dot" + (state.mock ? " mock" : "");
     $("#mockBadge").title = state.mock ? "Mock-Modus (keine echten Pumpen)" : "Hardware aktiv";
     if ($("#appVer")) $("#appVer").textContent = state.version ? "v" + state.version : "";
@@ -1239,6 +1261,15 @@ const CB = (() => {
           <button class="btn danger" id="gLogoDel" ${s.brand_logo?"":"hidden"}>Logo entfernen</button>
         </div>
       </div>
+      <div class="field"><span>Akzentfarbe (Standard: Neongrün)</span>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+          <input type="color" id="gAccent" value="${normHex(s.accent_color)||ACCENT_DEFAULT}" style="width:52px;height:40px;padding:0;border:1px solid #2a3018;border-radius:8px;background:none;cursor:pointer">
+          <input id="gAccentHex" value="${normHex(s.accent_color)||ACCENT_DEFAULT}" maxlength="7" style="width:120px;font-family:monospace" placeholder="#c6ff00">
+          <button class="btn" id="gAccentReset" type="button">Standard</button>
+        </div>
+        <small style="color:var(--muted)">Vorschau sofort; mit „Übernehmen" speichern.</small>
+        <div class="btn-row" style="margin-top:8px"><button class="btn primary" id="gAccentSave" type="button">Akzentfarbe übernehmen</button></div>
+      </div>
       <h3 style="margin:14px 0 4px;font-size:16px">Anzeige</h3>
       <label class="field">Größen (ml, kommagetrennt)
         <input id="gSizes" value="${(s.sizes_ml || []).join(", ")}"></label>
@@ -1282,6 +1313,17 @@ const CB = (() => {
     p.querySelector("#gLogoDel").onclick = async () => {
       await post("/api/brand/logo/delete");
       toast("Logo entfernt"); load(); goSettings("general");
+    };
+    // Akzentfarbe: Colorpicker + Hex synchron, Sofort-Vorschau, Default-Button
+    const acColor = p.querySelector("#gAccent"), acHex = p.querySelector("#gAccentHex");
+    acColor.oninput = () => { acHex.value = acColor.value; setAccentVars(acColor.value); };
+    acHex.oninput = () => { const h = normHex(acHex.value); if (h) { acColor.value = h; setAccentVars(h); } };
+    p.querySelector("#gAccentReset").onclick = () => { acColor.value = ACCENT_DEFAULT; acHex.value = ACCENT_DEFAULT; setAccentVars(ACCENT_DEFAULT); };
+    p.querySelector("#gAccentSave").onclick = async () => {
+      const h = normHex(acHex.value);
+      if (!h) return toast("Ungültiger Hex-Wert (z. B. #c6ff00)", true);
+      await post("/api/settings", {settings: {accent_color: h}});
+      toast("Akzentfarbe übernommen"); load();
     };
     p.querySelector("#gSave").onclick = async () => {
       const sizes = $("#gSizes").value.split(",").map(x => +x.trim()).filter(Boolean);

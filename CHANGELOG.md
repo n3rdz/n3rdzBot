@@ -3,6 +3,12 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.46.0] – 2026-12-08
+### Neu
+- **Akzentfarbe anpassbar (Allgemein):** Unter „Allgemein → Marke/Header" lässt sich
+  die Akzentfarbe (Standard Neongrün) per Farbwähler oder Hex-Eingabe ändern – mit
+  Sofort-Vorschau, „Übernehmen" zum Speichern und „Standard"-Button zum Zurücksetzen.
+
 ## [1.45.0] – 2026-12-08
 ### Neu
 - **Einnahmen & Gewinn in der Statistik:** Bezahlte Bestellungen (PayPal) werden
