@@ -1529,9 +1529,11 @@ const CB = (() => {
       toast(e.target.checked ? "Preise auf der Karte sichtbar" : "Preise auf der Karte aus");
     };
     menu.querySelector("#pgOfferEn").onchange = async (e) => {
+      // Nur den Schalter speichern – die Auswahl unten NICHT anfassen/neu rendern
+      // (sonst würden beim Ausschalten wieder alle Drinks angehakt).
+      state.settings.offer = {...(state.settings.offer || {}), enabled: e.target.checked};
       await post("/api/settings", {settings: {offer: {enabled: e.target.checked}}});
       toast(e.target.checked ? "Nur ausgewählte Drinks werden angeboten" : "Es werden alle Drinks angeboten");
-      load();
     };
     if (state.qr && state.menu_url) {
       menu.querySelector("#menuQr").innerHTML =

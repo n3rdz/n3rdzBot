@@ -3,6 +3,13 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.48.0] – 2026-12-08
+### Behoben
+- **Angebot-Schalter setzt die Auswahl nicht mehr zurück:** Das Aus-/Einschalten von
+  „Nur ausgewählte Drinks anbieten" lädt die Partyplaner-Seite nicht mehr neu und
+  lässt die Drink-Auswahl darunter unberührt (vorher wurden beim Ausschalten wieder
+  alle Drinks angehakt).
+
 ## [1.47.0] – 2026-12-08
 ### Behoben (Sicherheit)
 - **„Relais Active-Low": kleinere Klickfläche.** Auch dieser Schalter reagierte auf
