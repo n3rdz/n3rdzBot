@@ -81,16 +81,23 @@ const CB = (() => {
         brandEl.innerHTML = nm.replace(/Bot\b/, '<span>Bot</span>');
       }
     }
-    // Shots-Reiter nur zeigen, wenn es anzeigbare Shots gibt.
-    const shotsTab = document.querySelector('#tabs button[data-cat="shots"]');
-    if (shotsTab) {
-      const hideUnavail = !!state.settings.hide_unavailable;
-      const hasShots = (state.recipes || []).some(r =>
-        (r.category || "cocktails") === "shots" && !r.hidden && isOffered(r) &&
-        (r.available || !hideUnavail));
-      shotsTab.style.display = hasShots ? "" : "none";
-      if (!hasShots && cat === "shots") cat = "cocktails";   // weg vom leeren Reiter
-    }
+    // Reiter nur zeigen, wenn die Kategorie anzeigbare Drinks hat
+    // (respektiert Partyplaner-Angebot, hidden und hide_unavailable).
+    const hideUnavail = !!state.settings.hide_unavailable;
+    const hasCat = (c) => (state.recipes || []).some(r =>
+      (r.category || "cocktails") === c && !r.hidden && isOffered(r) &&
+      (r.available || !hideUnavail));
+    let firstVisible = null;
+    document.querySelectorAll("#tabs button[data-cat]").forEach(b => {
+      const c = b.dataset.cat;
+      if (!["cocktails", "alkoholfrei", "shots"].includes(c)) return;
+      const show = hasCat(c);
+      b.style.display = show ? "" : "none";
+      if (show && !firstVisible) firstVisible = c;
+    });
+    // Aktiver Reiter leer -> auf den ersten sichtbaren wechseln
+    if (firstVisible && ["cocktails", "alkoholfrei", "shots"].includes(cat) && !hasCat(cat))
+      cat = firstVisible;
     render();
     // Falls gerade etwas läuft -> Fortschritt zeigen
     if (state.status && state.status.state === "running") startPolling();

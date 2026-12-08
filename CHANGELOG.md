@@ -3,6 +3,14 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.37.0] – 2026-12-08
+### Geändert
+- **Kopfzeilen-Reiter folgen dem Partyplaner-Angebot:** Sind nur ausgewählte Drinks
+  aktiv (z. B. nur Alkoholfrei), erscheinen oben auch nur noch die Reiter mit
+  tatsächlich angebotenen Drinks. Leerer Reiter = weg; aktiver Reiter wechselt
+  automatisch auf den ersten sichtbaren. Gilt jetzt für Cocktails/Alkoholfrei/Shots
+  (vorher nur Shots).
+
 ## [1.36.0] – 2026-12-08
 ### Geändert
 - **Partyplaner-Auswahl mit Bild & Zutaten:** Die Drink-Liste zeigt jetzt je Eintrag
