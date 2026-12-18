@@ -1159,6 +1159,9 @@ const CB = (() => {
       <button class="btn primary" id="saveTok">Token speichern</button>
       <h3 style="margin-top:20px">Trigger-URLs</h3>
       <p style="color:var(--muted)">Optional: <code>&size_ml=300</code> und <code>&strength=1.0</code> anhängen. Auch der Name geht: <code>/api/trigger/mojito</code></p>
+      <div class="kv" style="border:1px solid var(--accent,#c6ff00);border-radius:10px;padding:8px 10px;margin-bottom:8px">
+        <span>🎲 Zufall (irgendein verfügbarer)</span><code>${base}/api/trigger/random${tok}</code></div>
+      <p style="color:var(--muted);font-size:12px;margin:-2px 0 10px">Ideal für einen festen Twitch-Channelpoint: löst jedes Mal einen zufälligen, aktuell verfügbaren Cocktail aus (wiederholt nicht direkt denselben). Nur eine Kategorie: <code>…/random${tok?tok+"&":"?"}category=shots</code> (cocktails / alkoholfrei / shots).</p>
       ${rows}
       <h3 style="margin-top:20px">Beispiel (POST JSON)</h3>
       <code>POST ${base}/api/prepare &nbsp; {"recipe_id":1,"size_ml":300}</code>

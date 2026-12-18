@@ -13,6 +13,7 @@ import os
 import re
 import time
 import glob
+import random
 import json as _json
 import smtplib
 import ssl
@@ -752,10 +753,28 @@ def api_trigger(key):
     <key> ist die Rezept-ID oder der (slug-)Name. Beispiele:
       GET /api/trigger/5?token=XYZ
       GET /api/trigger/mojito?token=XYZ&size_ml=300&strength=1.0
-    Ideal für Home Assistant, Node-RED, Stream Deck, NFC-Tags usw.
+      GET /api/trigger/random?token=XYZ          (irgendein verfügbarer Cocktail)
+      GET /api/trigger/random?token=XYZ&category=shots
+    Ideal für Home Assistant, Node-RED, Stream Deck, NFC-Tags, Twitch usw.
     """
     if not _check_token():
         abort(403)
+
+    settings = get_settings()
+    size_ml = float(request.values.get("size_ml", settings.get("default_size_ml", 300)))
+    strength = float(request.values.get("strength", 1.0))
+
+    # "random" -> zufällig einen aktuell verfügbaren (und angebotenen) Cocktail
+    if str(key).lower() in ("random", "zufall"):
+        recipe = _pick_random_recipe(request.values.get("category"))
+        if recipe is None:
+            return jsonify({"ok": False, "error": "Kein verfügbarer Cocktail"}), 409
+        result = prep.start_prepare(int(recipe["id"]), size_ml, strength)
+        if result.get("ok"):
+            global _last_random_id
+            _last_random_id = int(recipe["id"])
+        return jsonify({**result, "recipe": recipe.get("name"), "random": True}), \
+            (200 if result.get("ok") else 409)
 
     recipes = storage.load("recipes", [])
 
@@ -770,11 +789,41 @@ def api_trigger(key):
     if recipe is None:
         return jsonify({"ok": False, "error": f"Cocktail '{key}' nicht gefunden"}), 404
 
-    settings = get_settings()
-    size_ml = float(request.values.get("size_ml", settings.get("default_size_ml", 300)))
-    strength = float(request.values.get("strength", 1.0))
     result = prep.start_prepare(int(recipe["id"]), size_ml, strength)
     return jsonify({**result, "recipe": recipe.get("name")}), (200 if result.get("ok") else 409)
+
+
+_last_random_id = None   # zuletzt zufällig gezogener Cocktail (nicht direkt wiederholen)
+
+
+def _pick_random_recipe(category: str | None = None):
+    """Wählt zufällig einen aktuell verfügbaren, angebotenen, nicht ausgeblendeten
+    Cocktail. Optional auf eine Kategorie (cocktails/alkoholfrei/shots) begrenzt.
+    Vermeidet, denselben wie beim letzten Mal direkt zu wiederholen."""
+    settings = get_settings()
+    _off = settings.get("offer", {}) or {}
+    offer_on = bool(_off.get("enabled"))
+    offer_ids = {int(x) for x in (_off.get("ids") or [])}
+    cat = (category or "").strip().lower() or None
+
+    pool = []
+    for r in _enrich_recipes():
+        if not r.get("available") or r.get("hidden"):
+            continue
+        if offer_on and int(r.get("id")) not in offer_ids:
+            continue
+        if cat and (r.get("category") or "cocktails").lower() != cat:
+            continue
+        pool.append(r)
+
+    if not pool:
+        return None
+    # denselben nicht direkt wiederholen, wenn es Alternativen gibt
+    if len(pool) > 1 and _last_random_id is not None:
+        pool2 = [r for r in pool if int(r.get("id")) != _last_random_id]
+        if pool2:
+            pool = pool2
+    return random.choice(pool)
 
 
 # --- Kalibrierung --------------------------------------------------------

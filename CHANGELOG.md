@@ -3,6 +3,14 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.54.0] – 2026-12-18
+### Neu
+- **Zufalls-Trigger per API:** `GET /api/trigger/random` löst einen zufälligen,
+  aktuell verfügbaren und angebotenen Cocktail aus (nicht ausgeblendet, Angebot-
+  Auswahl wird beachtet). Wiederholt nicht direkt denselben. Optional auf eine
+  Kategorie begrenzbar: `?category=cocktails|alkoholfrei|shots`. Ideal für einen
+  festen Twitch-Channelpoint. In der API-Hilfe verlinkt.
+
 ## [1.53.0] – 2026-12-18
 ### Geändert
 - **OSC für grandMA3 überarbeitet:** Je Status jetzt eine eigene OSC-Adresse
