@@ -104,8 +104,7 @@ wled_ctl = WledController(enabled=_wcfg.get("enabled", False),
                           status_urls=_wcfg.get("status", {}))
 _ocfg = _settings.get("osc", {}) or {}
 osc_ctl = OscController(enabled=_ocfg.get("enabled", False), host=_ocfg.get("host", ""),
-                        port=_ocfg.get("port", 8000), address=_ocfg.get("address", "/cocktailbot"),
-                        values=_ocfg.get("values", {}))
+                        port=_ocfg.get("port", 8000), addresses=_ocfg.get("addresses", {}))
 notifier = StatusNotifier(leds_ctl, wled_ctl, osc_ctl)
 prep = PreparationManager(pumps_ctl, notifier, get_settings)
 payments = PaymentManager()
@@ -967,23 +966,24 @@ def api_settings_save():
     wled_ctl.update(wcfg.get("enabled", False), wcfg.get("status", {}))
     ocfg = settings.get("osc", {}) or {}
     osc_ctl.update(ocfg.get("enabled", False), ocfg.get("host", ""),
-                   ocfg.get("port", 8000), ocfg.get("address", "/cocktailbot"),
-                   ocfg.get("values", {}))
+                   ocfg.get("port", 8000), ocfg.get("addresses", {}))
     return jsonify({"ok": True, "settings": settings})
 
 
 @app.post("/api/osc/test")
 def api_osc_test():
-    """Sendet testweise den OSC-Wert eines Status (oder einen freien Wert)."""
+    """Sendet testweise einen Tastendruck an die Adresse eines Status (oder eine freie Adresse)."""
     data = request.get_json(silent=True) or {}
     o = get_settings().get("osc", {}) or {}
-    osc_ctl.update(True, o.get("host", ""), o.get("port", 8000),
-                   o.get("address", "/cocktailbot"), o.get("values", {}))
-    if "value" in data and data["value"] not in (None, ""):
-        osc_ctl.test(data["value"])
-    else:
-        osc_ctl.test((o.get("values", {}) or {}).get(data.get("status", "ready")))
-    return jsonify({"ok": bool(o.get("host"))})
+    osc_ctl.update(True, o.get("host", ""), o.get("port", 8000), o.get("addresses", {}))
+    addr = (data.get("address") or "").strip() or \
+        (o.get("addresses", {}) or {}).get(data.get("status", "ready"), "")
+    if not o.get("host"):
+        return jsonify({"ok": False, "error": "Kein OSC-Host gesetzt"})
+    if not addr:
+        return jsonify({"ok": False, "error": "Keine Adresse für diesen Status"})
+    osc_ctl.test(addr)
+    return jsonify({"ok": True})
 
 
 @app.post("/api/wled/test")
@@ -1363,7 +1363,7 @@ def _restore_backup_bytes(raw: bytes):
     wled_ctl.update(w.get("enabled", False), w.get("status", {}))
     o = s.get("osc", {}) or {}
     osc_ctl.update(o.get("enabled", False), o.get("host", ""), o.get("port", 8000),
-                   o.get("address", "/cocktailbot"), o.get("values", {}))
+                   o.get("addresses", {}))
 
 
 # Einzige Quelle fuer die Mail-Konfiguration: diese Datei. Sie wird sowohl per

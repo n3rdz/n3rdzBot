@@ -1,15 +1,16 @@
-"""OSC-Statustrigger: sendet pro Status eine OSC-Nachricht per UDP an ein Ziel
-(z.B. ein Lichtpult). Ein Ziel, eine Adresse; je Status ein Integer-Wert
-(z.B. eine Cue-/Preset-Nummer). Ohne Zusatzpakete (reines UDP).
+"""OSC-Statustrigger per UDP, z.B. für grandMA3.
 
-Beispiel: Adresse `/cocktailbot`, Werte ready=10, busy=11, error=99, done=12
--> beim Zapfen sendet die App `/cocktailbot 11` usw.
+Je Status (ready/busy/error/done) eine eigene OSC-Adresse (voller Pfad),
+z.B. busy -> /gma3/Page11/Key103. Beim Eintreten des Status wird ein echter
+Tastendruck gesendet: erst 1.0 (drücken), nach kurzer Pause 0.0 (loslassen) –
+so wie es grandMA3 für eine Key erwartet. Reines UDP, keine Zusatzpakete.
 """
 from __future__ import annotations
 
 import socket
 import struct
 import threading
+import time
 
 
 def _osc_string(s: str) -> bytes:
@@ -35,44 +36,56 @@ def osc_message(address: str, *args) -> bytes:
 
 
 class OscController:
+    """Hält Ziel (Host/Port) und je Status eine Adresse; sendet Tastendrücke."""
+
+    RELEASE_DELAY = 0.12   # Sekunden zwischen drücken (1.0) und loslassen (0.0)
+
     def __init__(self, enabled: bool = False, host: str = "", port: int = 8000,
-                 address: str = "/cocktailbot", values: dict | None = None):
-        self.update(enabled, host, port, address, values)
+                 addresses: dict | None = None):
+        self.update(enabled, host, port, addresses)
 
     def update(self, enabled: bool, host: str = "", port: int = 8000,
-               address: str = "/cocktailbot", values: dict | None = None):
+               addresses: dict | None = None):
         self.enabled = bool(enabled)
         self.host = (host or "").strip()
         try:
             self.port = int(port or 8000)
         except (TypeError, ValueError):
             self.port = 8000
-        self.address = (address or "/cocktailbot").strip() or "/cocktailbot"
-        self.values = values or {}
+        # je Status ein Pfad; leere Felder werden ignoriert
+        self.addresses = {k: (v or "").strip()
+                          for k, v in (addresses or {}).items() if (v or "").strip()}
 
-    def _send(self, value):
-        if not self.host:
+    # --- Senden -----------------------------------------------------------
+    def _send_packet(self, pkt: bytes):
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.sendto(pkt, (self.host, self.port))
+        finally:
+            s.close()
+
+    def _press(self, address: str):
+        """Tastendruck: 1.0 (drücken) -> kurze Pause -> 0.0 (loslassen)."""
+        if not self.host or not address:
             return
-        addr = self.address if self.address.startswith("/") else "/" + self.address
+        addr = address if address.startswith("/") else "/" + address
 
         def go():
             try:
-                pkt = osc_message(addr) if value in (None, "") else osc_message(addr, int(value))
-                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-                s.sendto(pkt, (self.host, self.port))
-                s.close()
+                self._send_packet(osc_message(addr, 1.0))
+                time.sleep(self.RELEASE_DELAY)
+                self._send_packet(osc_message(addr, 0.0))
             except Exception:
-                pass  # Pult nicht erreichbar -> App laeuft normal weiter
+                pass   # Pult nicht erreichbar -> App läuft normal weiter
 
         threading.Thread(target=go, daemon=True).start()
 
+    # --- öffentlich -------------------------------------------------------
     def trigger(self, status: str):
         if not self.enabled:
             return
-        v = self.values.get(status)
-        if v in (None, ""):
-            return
-        self._send(v)
+        self._press(self.addresses.get(status, ""))
 
-    def test(self, value):
-        self._send(value)
+    def test(self, address: str):
+        """Direkt eine Adresse testen (unabhängig vom aktiv-Schalter)."""
+        self._press((address or "").strip())

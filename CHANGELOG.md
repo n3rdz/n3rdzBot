@@ -3,6 +3,14 @@
 Format: [MAJOR.MINOR.PATCH] – Datum. Neueste Version oben.
 Backups liegen als nummerierte ZIPs in `versions/` im Projektordner.
 
+## [1.53.0] – 2026-12-18
+### Geändert
+- **OSC für grandMA3 überarbeitet:** Je Status jetzt eine eigene OSC-Adresse
+  (voller Pfad, z. B. `/gma3/Page11/Key103`) statt einer Adresse mit Zahlenwert.
+  Beim Eintreten des Status wird ein **echter Tastendruck** gesendet: `1.0`
+  (drücken), kurze Pause, dann `0.0` (loslassen) – so erkennt die MA3 den Key.
+  Test-Button sendet denselben Tastendruck. Hinweis zur MA3-OSC-Einrichtung ergänzt.
+
 ## [1.52.0] – 2026-12-08
 ### Behoben / Geändert
 - **Bildsuche jetzt über Wikimedia Commons** (Openverse verlangt neuerdings einen
